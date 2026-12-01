@@ -1,0 +1,41 @@
+name: İstek
+
+# Uygulamadaki düğmeler (Üret, Şimdi paylaş, Yorumları kontrol et, Instagram ile bağlan) istekler/ klasörüne
+# dosya yazar; bu iş onları sırayla yapar. (workflow_dispatch her seferinde onay bekletiyordu.)
+on:
+  push:
+    branches: [main]
+    paths: ['istekler/**.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: istek
+  cancel-in-progress: false
+
+jobs:
+  istek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pillow pynacl
+      - name: ffmpeg
+        run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: En güncel hale getir (sırada bekleyen çalıştırma aynı isteği iki kez işlemesin)
+        run: git fetch -q origin main && git checkout -q -B main origin/main
+      - name: İstekleri işle
+        env:
+          SIRLAR: ${{ toJSON(secrets) }}
+        run: python3 bulut/istek.py
+      - name: Kaydet
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash bulut/kaydet.sh "İstekler işlendi"

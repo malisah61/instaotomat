@@ -148,7 +148,7 @@ function taslaklar() {
     $('.simdi', k).onclick = (e) => is(e.target, async () => {
       if (!confirm('Bu gönderi hemen Instagram\'a paylaşılsın mı?')) return;
       await gonderiGuncelle(id, { ...alanlar(), durum: 'onayli', hata: '', deneme: 0 }, 'Hemen paylaş');
-      await durum.gh.calistir('paylas.yml', { id });
+      await durum.gh.istek('paylas', { id });
       bildir('Paylaşım başladı, 1-3 dakika içinde Instagram\'da olur.', 6000);
       ciz();
     });
@@ -199,7 +199,7 @@ function uret() {
     </div>
     <h2>Son bulut işleri</h2><div id="isler" class="kart"><p class="not">Yükleniyor…</p></div>`;
   $('#u-basla').onclick = (e) => is(e.target, async () => {
-    await durum.gh.calistir('uret.yml', {
+    await durum.gh.istek('uret', {
       hesap: $('#u-hesap').value, tur: $('#u-tur').value, adet: $('#u-adet').value, konu: $('#u-konu').value.trim(),
     });
     bildir('Üretim başladı. Bitince Taslaklar\'da görünecek.', 6000);
@@ -236,7 +236,7 @@ function yorumlar() {
     <p class="not">Onayladığın cevaplar en geç bir saat içinde gönderilir (saatte bir kontrol).</p>`;
 
   $('#y-kontrol').onclick = (e) => is(e.target, async () => {
-    await durum.gh.calistir('yorum.yml');
+    await durum.gh.istek('yorum');
     bildir('Kontrol başladı, birkaç dakika sonra yenile.');
   });
   const yaz = (id, alanlar, mesaj) => durum.gh.guncelle('veri/yorumlar.json', (k) => {
@@ -249,7 +249,7 @@ function yorumlar() {
       const cevap = $('.cevap', k).value.trim();
       if (!cevap) throw new Error('Cevap boş');
       await yaz(id, { taslak: cevap, durum: 'onayli' }, 'Yorum cevabı onaylandı');
-      await durum.gh.calistir('yorum.yml').catch(() => {});
+      await durum.gh.istek('yorum').catch(() => {});
       bildir('Cevap gönderiliyor.');
       ciz();
     });
@@ -371,7 +371,7 @@ async function girisDonusu() {
   sessionStorage.removeItem('ig_hesap');
   history.replaceState(null, '', location.pathname);
   try {
-    await durum.gh.calistir('baglan.yml', { hesap: ad, kod });
+    await durum.gh.istek('baglan', { hesap: ad, kod });
     bildir(`${ad} bağlanıyor… 1 dakika sonra yenile.`, 8000);
     durum.sayfa = 'hesaplar';
   } catch (e) {

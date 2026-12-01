@@ -6,7 +6,7 @@ set -euo pipefail
 mesaj="${1:-veri güncellendi}"
 git config user.name "instaotomat-bot"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-git add -A veri medya
+git add -A veri medya istekler
 if git diff --cached --quiet; then
   echo "Değişiklik yok."
   exit 0

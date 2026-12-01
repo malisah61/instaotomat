@@ -1,79 +1,123 @@
 {
-  "zaman": "2026-12-01T22:53:59.438327+03:00",
+  "zaman": "2026-12-01T23:01:44.147297+03:00",
   "strateji": {
-    "ozet": "Hesap, içsel huzur ve tasavvuf temalı içeriklerle genel kitleye hitap ediyor ancak etkileşim düşük. Türkiye gündemindeki popüler konular ile doğrudan bağ kurulamıyor. İçerik stratejisi, duygusal bağ kurma ve dikkat çekme odaklı olmalı. Görsel ve metin kombinasyonuyla daha etkili içerikler üretmek gerekiyor.",
+    "ozet": "Hesap yeni olduğu için kendi verisi yok; strateji arama otomatik tamamlama ve sektör bilgisine dayanıyor. 'Kısa, anlamlı, aşk' temalı alıntılar ve 'wattpad/klasik' kitap önerileri en yüksek arama hacmini gösteriyor. Görsel estetik (Pinterest tarzı) ve Reels formatı öne çıkıyor. Türkiye gündemi konuyla doğrudan bağlantılı değil, zorlamamalı. Hashtag araştırması kapalı olduğu için etiketler sektör bilgisiyle önerildi.",
     "temalar": [
-      "İçsel huzur ve sakinlik",
-      "Tasavvuf ve ruhani bilgiler",
-      "Hayat anlamları ve anlamı arayışı",
-      "Yazılı alıntılar ve derin düşünceler",
-      "Günlük yaşamda duygusal denge",
-      "İnsan doğası ve içsel çatışmalar",
-      "Duygusal zenginlik ve öznel gelişim",
-      "Yazılı metinlerle ruh huzuru"
+      "Kısa ve anlamlı aşk alıntıları",
+      "Klasik edebiyattan vurucu sözler",
+      "Wattpad tarzı popüler kitap alıntıları",
+      "Pinterest estetiğinde görselli alıntılar",
+      "Kitap önerileri (roman, genç, sürükleyici)",
+      "Duygusal/özlü sözler (ağır, anlamlı)",
+      "Edebiyat sözleri (kısa, resimli)"
     ],
     "kancalar": [
-      "İnsanlık, her zaman içsel huzur arar. Peki, sen ne zaman huzura kavuştun?",
-      "Bir gün, her şeyi unuttuğunda, geriye sadece içsel huzur kalır.",
-      "Tasavvuf, sadece bir düşünce değil, bir yaşam tarzı. Senin yaşam tarzın nasıl?",
-      "Yazdıkların, seni unutturacak bir gün gelene kadar seni yaşatır.",
-      "İçindeki karanlıkla barışmak, sadece bir anlama değil, bir yaşam seçimi."
+      "Bu cümleyi okuduğunda aklına kim geldi?",
+      "Yılın en çok altı çizilen satırı:",
+      "Bir kitap bitti ama bu cümle bitmedi:",
+      "Gece 3'te uyandıran alıntı:",
+      "Kimseye söyleyemediğin şeyi bu kitap söyledi:"
     ],
     "formatlar": {
-      "Reels": "İçsel huzur, tasavvuf, alıntılar, duygusal mesajlar",
-      "Carousel": "Yazılı alıntılar, derin düşünceler, metinli seriler",
-      "Tek Görsel": "Görsel metin kombinasyonları, atmosferik sahneler, renkli arka planlar"
+      "Reels": "Duygusal alıntılar ve kitap önerileri için yüksek erişim; yavaş zoom + müzik + metin.",
+      "Carousel": "Kitap önerileri listeleri ve çoklu alıntılar için ideal; kaydetme oranı yüksek.",
+      "Tek görsel": "Kısa ve vurucu alıntılar için hızlı tüketim; Pinterest tarzı estetik şart."
     },
     "etiketler": {
       "genis": [
-        "#tasavvuf",
-        "#yazilar",
+        "#kitap",
         "#alıntı",
-        "#içselhuzur"
+        "#sözler",
+        "#edebiyat"
       ],
       "orta": [
-        "#ruh",
-        "#duygu",
-        "#yazılar",
-        "#kitap",
-        "#insanlık",
-        "#yönetim"
+        "#kitapalıntıları",
+        "#kitapönerileri",
+        "#güzelsözler",
+        "#edebiyatsözleri",
+        "#alıntısözler",
+        "#kitapsever"
       ],
       "nis": [
-        "#ruhankavuşma",
-        "#içselbarış",
-        "#yazılarvehuzur",
-        "#derinlik",
-        "#yazılıalıntı",
-        "#yazılarveyol"
+        "#wattpadkitap",
+        "#klasikkitap",
+        "#kitapkurdu",
+        "#resimli sözler",
+        "#anlamlısözler",
+        "#kitapönerisi"
       ]
     },
     "ozel_gunler": [
-      "12.12.2026 - 12 Aralık: Dünya Duygusal Zenginlik Günü (duygusal gelişim üzerine içerik)",
-      "15.12.2026 - 15 Aralık: Kandil (ruhani içeriklerle uyumlu)",
-      "24.12.2026 - 24 Aralık: Noel (barış, huzur, içsel ışık teması)"
+      {
+        "tarih": "2026-12-10",
+        "gun": "Dünya İnsan Hakları Günü",
+        "fikir": "Özgürlük ve insan hakları temalı edebi alıntılar (ör. Victor Hugo, Sabahattin Ali)."
+      },
+      {
+        "tarih": "2026-12-24",
+        "gun": "Noel Arifesi (Türkiye'de yaygın değil, ancak kış temalı içerik için kullanılabilir)",
+        "fikir": "Kış/kar temalı kitap alıntıları ve sıcak içecek eşliğinde okuma önerileri."
+      },
+      {
+        "tarih": "2026-12-31",
+        "gun": "Yılbaşı Gecesi",
+        "fikir": "Yeni yıl için kitap hedefleri, yılın en iyi alıntıları derlemesi."
+      }
     ],
-    "gorsel_yonu": "Atmosferik, yumuşak ışık, koyu tonlarda renkler (mor, gri, kahverengi), doğa sahneleri (gökyüzü, ağaçlar, deniz), insan yüzü olmayan sahneler, metinlerin görsel üzerinde yer aldığı tasarımlar",
+    "gorsel_yonu": "Sıcak tonlar (kahverengi, krem, bordo), doğal ışık, açık kitap sayfaları, kahve fincanı, kurutulmuş çiçekler, minimalist masa üstü düzenlemeleri, yağmurlu pencere manzarası. İnsan yüzü olmadan el ve kitap detayları.",
     "kacin": [
-      "Türkiye gündemindeki popüler konularla zorla bağ kurmak (örn. futbol, politika)",
-      "Çok teknik veya akademik dil kullanmak",
-      "Çok uzun metinler veya okunması zor yazılar"
+      "Gündemle zoraki bağlantı kurmak (spor, siyaset vb.)",
+      "Çok uzun ve okunaksız metinler",
+      "Aşırı filtreli, yapay görseller"
+    ],
+    "trend_fikirler": [
+      {
+        "fikir": "Kısa ve anlamlı aşk alıntıları serisi (Reels)",
+        "veri": "Google 'kitap alıntıları' otomatik tamamlamada 'aşk' ve 'kısa' en çok geçenler."
+      },
+      {
+        "fikir": "Wattpad tarzı popüler kitap alıntıları (carousel)",
+        "veri": "YouTube 'kitap alıntıları' aramalarında 'wattpad' ilk sırada."
+      },
+      {
+        "fikir": "Klasik edebiyattan vurucu sözler (tek görsel + uzun metin)",
+        "veri": "YouTube 'kitap alıntıları' ve 'edebiyat sözleri' aramalarında 'klasik' öne çıkıyor."
+      },
+      {
+        "fikir": "Pinterest estetiğinde görselli alıntılar (Reels/tek görsel)",
+        "veri": "Google 'kitap alıntıları' ve 'edebiyat sözleri' aramalarında 'pinterest' sık geçiyor."
+      },
+      {
+        "fikir": "Kitap önerileri: sürükleyici romanlar (carousel)",
+        "veri": "Google 'kitap önerileri' otomatik tamamlamada 'roman' ve 'sürükleyici' yüksek."
+      }
     ]
   },
   "kaynaklar": {
-    "kendi": "EN İYİLER:\n[VIDEO] beğeni 0, yorum 0: İnsanlık, her zaman içsel huzur arar. Tasavvuf, bu arayışı sadece bir düşünce değil, bir yaşam tarzı olarak sunar. İçindeki karanlıkla barış",
+    "kendi": "(henüz gönderi yok)",
     "hashtag": "(hashtag araştırması bu uygulamada kapalı — Meta izni yok)",
     "gundem": [
       "coventry - ipswich",
-      "mike tyson kaç yaşında",
+      "koç holding",
+      "emlak katılım",
       "inter - genoa",
+      "mike tyson kaç yaşında",
       "atilla taş",
       "richarlison",
-      "romelu lukaku",
       "البايرن ضد هرتا برلين",
-      "s-400",
-      "katar",
-      "emekli maaş zammı enflasyon farkı"
+      "romelu lukaku",
+      "s-400"
+    ],
+    "aramalar": "Google 'kitap alıntıları': kitap alıntıları kısa | kitap alıntıları pinterest | kitap alıntıları anlamlı | kitap alıntıları aşk | kitap alıntıları wattpad | kitap alıntıları uzun | kitap alıntıları romantik | kitap alıntıları instagram\nYouTube 'kitap alıntıları': kitap alıntıları wattpad | kitap alıntıları duygusal | kitap alıntıları aşk | kitap alıntıları klasik | kitap alıntıları sarkaç | kitap alıntıları gökçen | kitap alıntıları beyaz leke | kitap alıntıları yaralasar\nGoogle 'güzel sözler': güzel sözler kısa | güzel sözler kısa anlamlı | güzel sözler anlamlı | güzel sözler aşk | güzel sözler ağır | güzel sözler sevgiliye | güzel sözler kısa anlamlı ağır | güzel sözler kısa aşk\nYouTube 'güzel sözler': güzel sözler kısa | güzel sözler aşk | güzel sözler dini | güzel sözleri | güzel sözler videoları | güzel sözler sevgiliye | güzel sözler diyarı | güzel sözler anlamlı kısa\nGoogle 'kitap önerileri': kitap önerileri roman | kitap önerileri genç | kitap önerileri wattpad | kitap önerileri sürükleyici | kitap önerileri 13 yaş | kitap önerileri ekşi | kitap önerileri 2026 | kitap önerileri 12 yaş\nYouTube 'kitap önerileri': kitap önerileri wattpad | kitap önerileri fantastik | kitap önerileri klasik | kitap önerileri adora yağmur | kitap önerileri 12 yaş | kitap önerileri romantik | kitap önerileri roman | kitap önerileri yks\nGoogle 'edebiyat sözleri': edebiyat sözleri kısa | edebiyat sözleri aşk | edebiyat sözleri anlamlı | edebiyat sözleri alıntı | edebiyat sözleri instagram | edebiyat sözleri pinterest | edebiyat sözleri resimli | klasik edebiyat sözleri\nYouTube 'edebiyat sözleri': güzel edebiyat sözleri\nGoogle 'alıntı sözler': alıntı sözlerde hangi noktalama işareti kullanılır | alıntı sözler kısa | alıntı sözler nedir | alıntı sözler nasıl yazılır | alıntı sözlerin başına ve sonuna konur | alıntı sözler pinterest | alıntı sözlerin yazımı | alıntı sözler aşk\nYouTube 'alıntı sözler': kitaptan alıntı sözler",
+    "youtube": "(YOUTUBE_ANAHTAR yok — bu bölüm atlandı)",
+    "rakipler": "(doğrulanabilen hesap yok)",
+    "kelimeler": [
+      "kitap alıntıları",
+      "güzel sözler",
+      "kitap önerileri",
+      "edebiyat sözleri",
+      "yazı paylaşımları",
+      "alıntı sözler"
     ]
   }
 }

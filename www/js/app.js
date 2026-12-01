@@ -74,10 +74,32 @@ async function yukle() {
   durum.yorumlar = y.veri || {};
   durum.tokenDurumu = t.veri || {};
   const son = dosyalar.filter((d) => d.name.endsWith('.json')).sort((a, b) => a.name.localeCompare(b.name)).slice(-80);
-  const gonderiler = await Promise.all(son.map((d) => gh.jsonOku(`veri/gonderiler/${d.name}`).then((r) => r.veri).catch(() => null)));
+  // Değişmeyen gönderiler (aynı sha) önbellekten gelir; yalnızca yeni/değişenler indirilir
+  const eski = Object.fromEntries((durum.gonderiler || []).filter((g) => g._sha).map((g) => [g._sha, g]));
+  const gonderiler = await Promise.all(son.map((d) => eski[d.sha] || gh.jsonOku(`veri/gonderiler/${d.name}`)
+    .then((r) => r.veri && { ...r.veri, _sha: d.sha }).catch(() => null)));
   durum.gonderiler = gonderiler.filter(Boolean);
   durum.secretler = await gh.secretler();
+  onbellekYaz();
 }
+
+const ONBELLEK = 'instaotomat_onbellek';
+function onbellekYaz() {
+  try {
+    const { hesaplar, gonderiler, yorumlar, tokenDurumu, ayar, secretler } = durum;
+    localStorage.setItem(ONBELLEK, JSON.stringify({ hesaplar, gonderiler, yorumlar, tokenDurumu, ayar, secretler }));
+  } catch { /* yer yoksa önbelleksiz devam */ }
+}
+function onbellekOku() {
+  try {
+    const d = JSON.parse(localStorage.getItem(ONBELLEK) || 'null');
+    if (d) Object.assign(durum, d);
+    return !!d;
+  } catch {
+    return false;
+  }
+}
+const yaziyorMu = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || !!$('#h-form');
 
 const gonderiYolu = (id) => `veri/gonderiler/${id}.json`;
 
@@ -148,7 +170,7 @@ function taslaklar() {
     $('.simdi', k).onclick = (e) => is(e.target, async () => {
       if (!confirm('Bu gönderi hemen Instagram\'a paylaşılsın mı?')) return;
       await gonderiGuncelle(id, { ...alanlar(), durum: 'onayli', hata: '', deneme: 0 }, 'Hemen paylaş');
-      await durum.gh.istek('paylas', { id });
+      await durum.gh.isIste('paylas', { id });
       bildir('Paylaşım başladı, 1-3 dakika içinde Instagram\'da olur.', 6000);
       ciz();
     });
@@ -199,7 +221,7 @@ function uret() {
     </div>
     <h2>Son bulut işleri</h2><div id="isler" class="kart"><p class="not">Yükleniyor…</p></div>`;
   $('#u-basla').onclick = (e) => is(e.target, async () => {
-    await durum.gh.istek('uret', {
+    await durum.gh.isIste('uret', {
       hesap: $('#u-hesap').value, tur: $('#u-tur').value, adet: $('#u-adet').value, konu: $('#u-konu').value.trim(),
     });
     bildir('Üretim başladı. Bitince Taslaklar\'da görünecek.', 6000);
@@ -236,7 +258,7 @@ function yorumlar() {
     <p class="not">Onayladığın cevaplar en geç bir saat içinde gönderilir (saatte bir kontrol).</p>`;
 
   $('#y-kontrol').onclick = (e) => is(e.target, async () => {
-    await durum.gh.istek('yorum');
+    await durum.gh.isIste('yorum');
     bildir('Kontrol başladı, birkaç dakika sonra yenile.');
   });
   const yaz = (id, alanlar, mesaj) => durum.gh.guncelle('veri/yorumlar.json', (k) => {
@@ -249,7 +271,7 @@ function yorumlar() {
       const cevap = $('.cevap', k).value.trim();
       if (!cevap) throw new Error('Cevap boş');
       await yaz(id, { taslak: cevap, durum: 'onayli' }, 'Yorum cevabı onaylandı');
-      await durum.gh.istek('yorum').catch(() => {});
+      await durum.gh.isIste('yorum').catch(() => {});
       bildir('Cevap gönderiliyor.');
       ciz();
     });
@@ -331,6 +353,7 @@ function hesaplar() {
   });
   $('#cikis').onclick = () => {
     localStorage.removeItem('gh_token');
+    localStorage.removeItem(ONBELLEK);
     baslat();
   };
 }
@@ -371,7 +394,7 @@ async function girisDonusu() {
   sessionStorage.removeItem('ig_hesap');
   history.replaceState(null, '', location.pathname);
   try {
-    await durum.gh.istek('baglan', { hesap: ad, kod });
+    await durum.gh.isIste('baglan', { hesap: ad, kod });
     bildir(`${ad} bağlanıyor… 1 dakika sonra yenile.`, 8000);
     durum.sayfa = 'hesaplar';
   } catch (e) {
@@ -500,6 +523,13 @@ async function baslat() {
     return girisEkrani();
   }
   durum.gh = new GitHub(token, localStorage.getItem('gh_repo') || VARSAYILAN_REPO);
+  // Önce son görülen veriyi hemen göster, güncelini arkada çek
+  if (onbellekOku()) {
+    await girisDonusu();
+    ciz();
+    yukle().then(() => yaziyorMu() || ciz()).catch((e) => e.durum === 401 && (localStorage.removeItem('gh_token'), girisEkrani('Token geçersiz ya da süresi dolmuş.')));
+    return;
+  }
   icerik().innerHTML = '<div class="bos">Yükleniyor…</div>';
   try {
     await yukle();

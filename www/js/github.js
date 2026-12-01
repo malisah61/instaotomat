@@ -84,7 +84,7 @@ export class GitHub {
   }
 
   /** Bulut işi isteği: istekler/ klasörüne dosya yazar, istek.yml push ile çalışır (workflow_dispatch onay bekletiyor). */
-  async istek(is, girdiler = {}) {
+  async isIste(is, girdiler = {}) {
     const ad = `${new Date().toISOString().replace(/[:.]/g, '-')}-${is}-${Math.random().toString(36).slice(2, 6)}.json`;
     await this.jsonYaz(`istekler/${ad}`, { is, girdiler, zaman: new Date().toISOString() }, null, `İstek: ${is}${girdiler.hesap ? ' ' + girdiler.hesap : ''}`);
   }

@@ -450,7 +450,7 @@ function kurulumRehberi() {
       ad olarak hesap kartındaki <code>IG_…</code> adını, değer olarak token'ı yapıştır.</li>
     <li>Aynı yere bir kez: <code>LLM_ANAHTAR</code> (EVREN anahtarı)${eksik('LLM_ANAHTAR')} ve
       <code>SPRITE_KEY</code> (Sprite Atölye anahtarın)${eksik('SPRITE_KEY')} ve
-      <code>META_UYGULAMA</code> (Meta → Tools → Graph API Explorer → User or Page: App Token → kopyala)${eksik('META_UYGULAMA')} ve
+      <code>META_UYGULAMA</code> (Meta → uygulaman → App settings → Basic → <b>App secret</b> → Show → kopyala)${eksik('META_UYGULAMA')} ve
       <code>GH_PAT</code> (uygulamaya girerken kullandığın GitHub token'ı)${eksik('GH_PAT')}.</li>
     <li>Hesap kartındaki <b>Instagram ile bağlan</b>'a bas, Instagram hesabınla giriş yap.</li>
     <li><a href="https://github.com/${r}/settings/pages" target="_blank">Settings → Pages</a> → Source: <b>GitHub Actions</b> (Instagram görselleri buradan çeker).</li>

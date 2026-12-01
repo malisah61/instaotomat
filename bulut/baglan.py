@@ -19,11 +19,18 @@ from ortak import VERI, ayar, hesap_kaydet, hesaplar, oku, ozet_yaz, simdi, sir_
 
 
 def meta_uygulama():
+    """META_UYGULAMA: uygulama sırrı (App secret) — tek başına ya da "uygulama_id|sır" biçiminde.
+
+    Dikkat: Graph API Explorer'daki "App Token" (id|…) sır değildir; Meta "Error validating client secret" der.
+    Sır: Meta → App settings → Basic → App secret → Show.
+    """
     deger = sirlar().get("META_UYGULAMA", "").strip()
-    if "|" not in deger:
+    if not deger:
         return "", ""
-    uid, sir = deger.split("|", 1)
-    return uid.strip(), sir.strip()
+    if "|" in deger:
+        uid, sir = deger.split("|", 1)
+        return uid.strip(), sir.strip()
+    return str(ayar().get("meta_app_id", "")), deger
 
 
 def kodu_cevir(kod, uid, sir, yonlendirme, surum):
@@ -33,6 +40,9 @@ def kodu_cevir(kod, uid, sir, yonlendirme, surum):
             return json.load(r)["access_token"]
     except urllib.error.HTTPError as e:
         metin = e.read().decode("utf-8", "replace")
+        if "client secret" in metin.lower():
+            raise SystemExit("META_UYGULAMA yanlış: uygulama sırrı (App secret) olmalı. Meta → App settings → Basic → "
+                             "App secret → Show ile kopyalayıp secret'ı güncelle, sonra tekrar bağlan.") from None
         raise SystemExit(f"Kod token'a çevrilemedi (HTTP {e.code}): {metin[:400]}\n"
                          "Kodun süresi dolmuş olabilir — uygulamada tekrar 'Instagram ile bağlan'a bas.") from None
 
@@ -53,7 +63,7 @@ def main():
         raise SystemExit("GH_PAT secret'ı yok — uygulamaya girerken kullandığın GitHub token'ını bu adla ekle.")
     uid, sir = meta_uygulama()
     if not sir:
-        raise SystemExit("META_UYGULAMA secret'ı yok — Meta'daki App Token'ı (id|sır) bu adla ekle.")
+        raise SystemExit("META_UYGULAMA secret'ı yok — Meta → App settings → Basic → App secret değerini bu adla ekle.")
     ay = ayar()
     tok = kodu_cevir(a.kod.strip(), uid, sir, ay["site_url"].rstrip("/") + "/", ay["ig_surum"])
 

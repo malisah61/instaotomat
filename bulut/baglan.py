@@ -78,7 +78,11 @@ def main():
     if secilen.get("username"):
         hesap["kullanici"] = "@" + secilen["username"]
     hesap.pop("giris", None)
-    secret_yaz(sir_adi(hesap["ad"]), tok, pat, os.environ.get("GITHUB_REPOSITORY", "malisah61/instaotomat"))
+    try:
+        secret_yaz(sir_adi(hesap["ad"]), tok, pat, os.environ.get("GITHUB_REPOSITORY", "malisah61/instaotomat"))
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f"Instagram token'ı alındı ama GitHub secret'ına yazılamadı (HTTP {e.code}). GH_PAT token'ının "
+                         "'repo' izni olmalı (uygulamadaki hazır bağlantıyla oluşturulan token). Sonra tekrar bağlan.") from None
     hesap_kaydet(hesap)
 
     durum = oku(VERI / "token_durumu.json", {}) or {}
@@ -91,6 +95,16 @@ if __name__ == "__main__":
     import sys
     try:
         main()
+    except Exception as e:  # noqa — beklenmeyen hata da uygulamada görünsün
+        import traceback
+        traceback.print_exc()
+        e = SystemExit(f"Beklenmeyen hata: {type(e).__name__}: {str(e)[:300]}")
+        hesap = next((sys.argv[i + 1] for i, x in enumerate(sys.argv[:-1]) if x == "--hesap"), "")
+        if hesap:
+            d = oku(VERI / "token_durumu.json", {}) or {}
+            d[hesap] = {"durum": "hata", "hata": str(e.code), "zaman": simdi().isoformat()}
+            yaz(VERI / "token_durumu.json", d)
+        raise e from None
     except SystemExit as e:
         if e.code not in (None, 0):  # hatayı uygulamada göstermek için kaydet (token içermez)
             hesap = next((sys.argv[i + 1] for i, x in enumerate(sys.argv[:-1]) if x == "--hesap"), "")

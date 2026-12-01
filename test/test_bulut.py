@@ -1,0 +1,167 @@
+"""Bulut betiklerinin ağsız testleri: python3 -m unittest discover test"""
+import datetime as dt
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "bulut"))
+
+import ortak  # noqa: E402
+
+
+class GeciciVeri(unittest.TestCase):
+    """Her test boş bir veri/medya klasörüyle çalışır."""
+
+    def setUp(self):
+        self.t = Path(tempfile.mkdtemp())
+        self.eski = (ortak.VERI, ortak.GONDERILER, ortak.MEDYA)
+        ortak.VERI, ortak.GONDERILER, ortak.MEDYA = self.t / "veri", self.t / "veri/gonderiler", self.t / "medya"
+        for mod in ("uret", "paylas", "yorum", "jeton"):
+            m = sys.modules.get(mod)
+            if m:
+                for ad in ("VERI", "MEDYA"):
+                    if hasattr(m, ad):
+                        setattr(m, ad, getattr(ortak, ad))
+        os.environ["SIRLAR"] = json.dumps({"IG_KAFE": "tok", "LLM_ANAHTAR": "x", "SPRITE_KEY": "y"})
+        ortak.yaz(ortak.VERI / "hesaplar.json", {"hesaplar": [
+            {"ad": "kafe", "konu": "Trabzon'da kafe", "saatler": ["09:00", "19:00"], "aktif": True}]})
+
+    def tearDown(self):
+        ortak.VERI, ortak.GONDERILER, ortak.MEDYA = self.eski
+        shutil.rmtree(self.t)
+
+
+class OrtakTest(GeciciVeri):
+    def test_bos_saatler(self):
+        an = dt.datetime(2026, 12, 1, 10, 0, tzinfo=ortak.TR)
+        s = ortak.bos_saatler(ortak.hesaplar()[0], 1, an)
+        self.assertEqual([z.isoformat()[:16] for z in s], ["2026-12-01T19:00", "2026-12-02T09:00", "2026-12-02T19:00"])
+        ortak.gonderi_kaydet({"id": "a", "hesap": "kafe", "durum": "taslak", "zaman": "2026-12-01T19:00:00+03:00"})
+        s = ortak.bos_saatler(ortak.hesaplar()[0], 1, an)
+        self.assertEqual(len(s), 2)
+
+    def test_sir_adi(self):
+        self.assertEqual(ortak.sir_adi("kafe-2"), "IG_KAFE_2")
+
+
+class LlmTest(unittest.TestCase):
+    def test_json_ayikla(self):
+        import llm
+        self.assertEqual(llm.json_ayikla('<think>x</think>Tamam:\n```json\n{"a": 1}\n```'), {"a": 1})
+        self.assertEqual(llm.json_ayikla('cevap [1, 2] bitti'), [1, 2])
+        self.assertEqual(llm.model_sec(["text-embed", "llama-3", "deepseek-v4"]), "deepseek-v4")
+
+
+def png(renk=(90, 120, 200)):
+    from PIL import Image
+    b = io.BytesIO()
+    Image.new("RGB", (704, 1216), renk).save(b, "PNG")
+    return b.getvalue()
+
+
+class SahteLlm:
+    def __init__(self, cevap):
+        self.cevap = cevap
+
+    def json_sor(self, *_a, **_k):
+        return self.cevap
+
+
+class SahteMotor:
+    def ciz(self, *_a, **_k):
+        return png()
+
+
+class UretTest(GeciciVeri):
+    def test_gorsel_ve_reels(self):
+        import uret
+        h = ortak.hesaplar()[0]
+        llm = SahteLlm({"gonderiler": [
+            {"fikir": "Sabah kahvesi", "metin": "Günaydın!", "etiketler": ["kahve", "#trabzon"], "ekran_yazisi": "Günaydın",
+             "sahneler": [{"tarif": "coffee cup", "yazi": ""}]},
+            {"fikir": "Simit", "metin": "Sıcak simit", "etiketler": [], "ekran_yazisi": "",
+             "sahneler": [{"tarif": "a", "yazi": "Bir"}, {"tarif": "b", "yazi": "İki"}]}]})
+        planlar = uret.planla(llm, h, ["gorsel", "reels"])
+        z = ortak.simdi() + dt.timedelta(days=1)
+        g1 = uret.uret_bir(SahteMotor(), h, planlar[0], z)
+        g2 = uret.uret_bir(SahteMotor(), h, planlar[1], z)
+        self.assertIn("#kahve #trabzon", g1["metin"])
+        self.assertTrue((ortak.MEDYA.parent / g1["gorseller"][0]).exists())
+        self.assertTrue((ortak.MEDYA.parent / g2["video"]).exists())
+        self.assertEqual(len(ortak.gonderiler()), 2)
+
+
+class SahteIg:
+    """Instagram API taklidi: çağrıları kaydeder."""
+
+    def __init__(self):
+        self.cagrilar = []
+
+    def __call__(self, yontem, url, govde):
+        self.cagrilar.append((yontem, url, govde))
+        if "/me?" in url:
+            return {"user_id": "999", "username": "kafe"}
+        if url.endswith("/media") and yontem == "POST":
+            return {"id": "kap1"}
+        if "status_code" in url:
+            return {"status_code": "FINISHED"}
+        if url.endswith("media_publish"):
+            return {"id": "m1"}
+        if "permalink" in url and "/media?" not in url:
+            return {"permalink": "https://instagram.com/p/x"}
+        if "/media?" in url:
+            return {"data": [{"id": "m1", "caption": "Sabah", "comments_count": 2, "permalink": "p"}]}
+        if "/comments?" in url:
+            return {"data": [{"id": "y1", "text": "Kaçta açıksınız?", "username": "ayse"},
+                             {"id": "y2", "text": "Çok güzel", "username": "veli",
+                              "replies": {"data": [{"id": "r", "username": "kafe"}]}}]}
+        if url.endswith("/replies"):
+            return {"id": "c1"}
+        raise AssertionError(url)
+
+
+class PaylasTest(GeciciVeri):
+    def test_onayli_gonderi_paylasilir(self):
+        import paylas
+        g = {"id": "g1", "hesap": "kafe", "tur": "gorsel", "durum": "onayli", "metin": "Merhaba",
+             "zaman": (ortak.simdi() - dt.timedelta(minutes=5)).isoformat(), "gorseller": ["medya/g1/1.jpg"]}
+        h = ortak.hesaplar()[0]
+        self.assertTrue(paylas.zamani_geldi_mi(g, h, ortak.simdi()))
+        ig = SahteIg()
+        mid, link = paylas.paylas(g, h, "https://site", ig, kontrol=lambda u: True)
+        self.assertEqual(mid, "m1")
+        self.assertEqual(ortak.hesaplar()[0]["ig_id"], "999")
+        self.assertIn("image_url=https%3A%2F%2Fsite%2Fmedya%2Fg1%2F1.jpg", ig.cagrilar[1][2].decode())
+
+    def test_taslak_otomatik_kapaliysa_paylasilmaz(self):
+        import paylas
+        g = {"durum": "taslak", "zaman": "2020-01-01T00:00:00+03:00"}
+        self.assertFalse(paylas.zamani_geldi_mi(g, {"otomatik_paylas": False}, ortak.simdi()))
+        self.assertTrue(paylas.zamani_geldi_mi(g, {"otomatik_paylas": True}, ortak.simdi()))
+
+
+class YorumTest(GeciciVeri):
+    def test_toplar_taslak_yazar_onayliyi_gonderir(self):
+        import yorum
+        yorum.DOSYA = ortak.VERI / "yorumlar.json"
+        ig = SahteIg()
+        llm = SahteLlm({"cevaplar": [{"no": 0, "cevap": "Her gün 08:00'de açığız!"}]})
+        yorum.main(ig, llm)
+        k = ortak.oku(yorum.DOSYA)
+        self.assertEqual(k["y1"]["durum"], "bekliyor")
+        self.assertEqual(k["y1"]["taslak"], "Her gün 08:00'de açığız!")
+        self.assertEqual(k["y2"]["durum"], "gonderildi")  # zaten cevaplanmış
+        k["y1"]["durum"] = "onayli"
+        ortak.yaz(yorum.DOSYA, k)
+        yorum.main(ig, llm)
+        self.assertEqual(ortak.oku(yorum.DOSYA)["y1"]["durum"], "gonderildi")
+        self.assertTrue(any(u.endswith("y1/replies") for _, u, _ in ig.cagrilar))
+
+
+if __name__ == "__main__":
+    unittest.main()

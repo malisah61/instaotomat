@@ -1,0 +1,30 @@
+name: Yorumlar
+
+# Saatte bir: yeni yorumları toplar, cevap taslağı yazar, onayladığın cevapları gönderir.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yorum
+  cancel-in-progress: false
+
+jobs:
+  yorum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Yorumlar
+        env:
+          SIRLAR: ${{ toJSON(secrets) }}
+        run: python3 bulut/yorum.py
+      - name: Kaydet
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash bulut/kaydet.sh "Yorumlar"

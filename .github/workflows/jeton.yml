@@ -1,0 +1,30 @@
+name: Token yenile
+
+# Haftada bir (Pazartesi 04:41 TR): Instagram token'larının 60 günlük süresini baştan başlatır.
+on:
+  schedule:
+    - cron: '41 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  jeton:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pynacl
+      - name: Yenile
+        env:
+          SIRLAR: ${{ toJSON(secrets) }}
+        run: python3 bulut/jeton.py
+      - name: Kaydet
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash bulut/kaydet.sh "Token durumu"

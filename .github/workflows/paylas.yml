@@ -1,0 +1,38 @@
+name: Paylaş
+
+# 15 dakikada bir: zamanı gelen onaylı gönderileri Instagram'a paylaşır.
+# Uygulamadaki "Şimdi paylaş" düğmesi id vererek hemen çalıştırır.
+run-name: "Paylaş ${{ inputs.id }}"
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      id:
+        description: 'İsteğe bağlı: zamanı beklemeden paylaşılacak gönderi id'
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: paylas
+  cancel-in-progress: false
+
+jobs:
+  paylas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paylaş
+        env:
+          SIRLAR: ${{ toJSON(secrets) }}
+          IN_ID: ${{ inputs.id }}
+        run: python3 bulut/paylas.py --id "$IN_ID"
+      - name: Kaydet
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash bulut/kaydet.sh "Paylaşım durumu"

@@ -1,0 +1,452 @@
+import { GitHub } from './github.js';
+
+const VARSAYILAN_REPO = 'malisah61/instaotomat';
+const GUNLER = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+const TUR_AD = { gorsel: 'Görsel', carousel: 'Carousel', reels: 'Reels' };
+const DURUM = {
+  taslak: ['Taslak', ''], onayli: ['Onaylı', 'iyi'], paylasildi: ['Paylaşıldı', 'iyi'],
+  hata: ['Hata', 'kotu'], reddedildi: ['Reddedildi', 'kotu'],
+};
+
+const durum = {
+  sayfa: 'taslaklar',
+  gh: null,
+  hesaplar: [],
+  gonderiler: [],
+  yorumlar: {},
+  tokenDurumu: {},
+  secretler: null,
+};
+
+const $ = (s, kok = document) => kok.querySelector(s);
+const kacis = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const icerik = () => $('#icerik');
+
+function bildir(metin, sure = 3500) {
+  const b = $('#bildirim');
+  b.textContent = metin;
+  b.hidden = false;
+  clearTimeout(bildir.z);
+  bildir.z = setTimeout(() => (b.hidden = true), sure);
+}
+
+async function is(dugme, fn) {
+  const eski = dugme?.textContent;
+  if (dugme) { dugme.disabled = true; dugme.textContent = '…'; }
+  try {
+    await fn();
+  } catch (e) {
+    console.error(e);
+    bildir('Olmadı: ' + e.message, 7000);
+  } finally {
+    if (dugme) { dugme.disabled = false; dugme.textContent = eski; }
+  }
+}
+
+function zamanYaz(iso) {
+  if (!iso) return 'zamansız';
+  const z = new Date(iso);
+  return z.toLocaleString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+// datetime-local girişi Türkiye saatiyle çalışır
+function yerelGiris(iso) {
+  if (!iso) return '';
+  const z = new Date(new Date(iso).getTime() + 3 * 3600_000);
+  return z.toISOString().slice(0, 16);
+}
+const girisIso = (v) => (v ? `${v}:00+03:00` : '');
+
+// ---------------- veri ----------------
+
+async function yukle() {
+  const gh = durum.gh;
+  const [h, y, t, dosyalar] = await Promise.all([
+    gh.jsonOku('veri/hesaplar.json', { hesaplar: [] }),
+    gh.jsonOku('veri/yorumlar.json', {}),
+    gh.jsonOku('veri/token_durumu.json', {}),
+    gh.liste('veri/gonderiler'),
+  ]);
+  durum.hesaplar = h.veri?.hesaplar || [];
+  durum.yorumlar = y.veri || {};
+  durum.tokenDurumu = t.veri || {};
+  const son = dosyalar.filter((d) => d.name.endsWith('.json')).sort((a, b) => a.name.localeCompare(b.name)).slice(-80);
+  const gonderiler = await Promise.all(son.map((d) => gh.jsonOku(`veri/gonderiler/${d.name}`).then((r) => r.veri).catch(() => null)));
+  durum.gonderiler = gonderiler.filter(Boolean);
+  durum.secretler = await gh.secretler();
+}
+
+const gonderiYolu = (id) => `veri/gonderiler/${id}.json`;
+
+async function gonderiGuncelle(id, alanlar, mesaj) {
+  const yeni = await durum.gh.guncelle(gonderiYolu(id), (g) => ({ ...g, ...alanlar }), mesaj);
+  const i = durum.gonderiler.findIndex((g) => g.id === id);
+  if (i >= 0) durum.gonderiler[i] = yeni;
+}
+
+// ---------------- sayfalar ----------------
+
+function medyaHtml(g) {
+  if (g.medya_silindi) return '<p class="kucuk">Medya arşivden kaldırıldı.</p>';
+  if (g.video) {
+    return `<div class="medya"><video src="${durum.gh.ham(g.video)}" controls playsinline preload="metadata"
+      poster="${g.gorseller?.[0] ? durum.gh.ham(g.gorseller[0]) : ''}"></video></div>`;
+  }
+  return `<div class="medya">${(g.gorseller || []).map((p) => `<img loading="lazy" src="${durum.gh.ham(p)}" alt="">`).join('')}</div>`;
+}
+
+function rozet(d) {
+  const [ad, sinif] = DURUM[d] || [d, ''];
+  return `<span class="rozet ${sinif}">${ad}</span>`;
+}
+
+function hesapAdi(ad) {
+  const h = durum.hesaplar.find((x) => x.ad === ad);
+  return h?.kullanici || ad;
+}
+
+function gonderiKarti(g, duzenlenebilir) {
+  return `<div class="kart" data-id="${g.id}">
+    <div class="ust"><span><b>${kacis(hesapAdi(g.hesap))}</b> · ${TUR_AD[g.tur] || g.tur}</span>${rozet(g.durum)}</div>
+    ${medyaHtml(g)}
+    ${g.hata ? `<p class="kucuk" style="color:var(--kotu)">${kacis(g.hata)}</p>` : ''}
+    ${duzenlenebilir ? `
+      <label>Açıklama</label><textarea class="metin">${kacis(g.metin)}</textarea>
+      <label>Paylaşım zamanı</label><input type="datetime-local" class="zaman" value="${yerelGiris(g.zaman)}">
+      <div class="satir">
+        <button class="d ana onayla">Onayla</button>
+        <button class="d simdi">Şimdi paylaş</button>
+        <button class="d kotu reddet">Sil</button>
+      </div>`
+    : `<p class="not" style="white-space:pre-wrap">${kacis((g.metin || '').slice(0, 280))}${(g.metin || '').length > 280 ? '…' : ''}</p>
+       <div class="ust" style="margin:0"><span>${zamanYaz(g.paylasim_zamani || g.zaman)}</span>
+       ${g.link ? `<a href="${kacis(g.link)}" target="_blank">Instagram'da aç</a>` : g.durum === 'onayli' ? '<button class="d geri">Taslağa al</button>' : ''}</div>`}
+  </div>`;
+}
+
+function taslaklar() {
+  const liste = durum.gonderiler.filter((g) => g.durum === 'taslak' || g.durum === 'hata')
+    .sort((a, b) => (a.zaman || '9').localeCompare(b.zaman || '9'));
+  if (!durum.hesaplar.length) return kurulumYonlendir();
+  icerik().innerHTML = liste.length
+    ? `<p class="not">${liste.length} taslak onay bekliyor. Onayladıkların zamanı gelince paylaşılır.</p>${liste.map((g) => gonderiKarti(g, true)).join('')}`
+    : `<div class="bos">Bekleyen taslak yok.<br><br><button class="d ana" data-git="uret">İçerik üret</button></div>`;
+
+  icerik().querySelectorAll('.kart[data-id]').forEach((k) => {
+    const id = k.dataset.id;
+    const alanlar = () => ({ metin: $('.metin', k).value, zaman: girisIso($('.zaman', k).value) });
+    $('.onayla', k).onclick = (e) => is(e.target, async () => {
+      const a = alanlar();
+      if (!a.zaman) throw new Error('Önce paylaşım zamanı seç');
+      await gonderiGuncelle(id, { ...a, durum: 'onayli', hata: '', deneme: 0 }, 'Gönderi onaylandı');
+      bildir(`Onaylandı — ${zamanYaz(a.zaman)} paylaşılacak`);
+      ciz();
+    });
+    $('.simdi', k).onclick = (e) => is(e.target, async () => {
+      if (!confirm('Bu gönderi hemen Instagram\'a paylaşılsın mı?')) return;
+      await gonderiGuncelle(id, { ...alanlar(), durum: 'onayli', hata: '', deneme: 0 }, 'Hemen paylaş');
+      await durum.gh.calistir('paylas.yml', { id });
+      bildir('Paylaşım başladı, 1-3 dakika içinde Instagram\'da olur.', 6000);
+      ciz();
+    });
+    $('.reddet', k).onclick = (e) => is(e.target, async () => {
+      if (!confirm('Taslak silinsin mi?')) return;
+      await gonderiGuncelle(id, { durum: 'reddedildi' }, 'Taslak silindi');
+      ciz();
+    });
+  });
+}
+
+function takvim() {
+  const liste = durum.gonderiler.filter((g) => ['onayli', 'paylasildi'].includes(g.durum))
+    .sort((a, b) => (b.paylasim_zamani || b.zaman || '').localeCompare(a.paylasim_zamani || a.zaman || ''));
+  const bekleyen = liste.filter((g) => g.durum === 'onayli').reverse();
+  const giden = liste.filter((g) => g.durum === 'paylasildi');
+  icerik().innerHTML = `
+    <h2>Sırada (${bekleyen.length})</h2>
+    ${bekleyen.map((g) => gonderiKarti(g, false)).join('') || '<p class="not">Onaylı gönderi yok.</p>'}
+    <h2>Paylaşılanlar</h2>
+    ${giden.slice(0, 20).map((g) => gonderiKarti(g, false)).join('') || '<p class="not">Henüz paylaşım yok.</p>'}`;
+  icerik().querySelectorAll('.geri').forEach((b) => {
+    b.onclick = () => is(b, async () => {
+      await gonderiGuncelle(b.closest('.kart').dataset.id, { durum: 'taslak' }, 'Taslağa alındı');
+      ciz();
+    });
+  });
+}
+
+function uret() {
+  if (!durum.hesaplar.length) return kurulumYonlendir();
+  icerik().innerHTML = `
+    <div class="kart">
+      <label>Hesap</label>
+      <select id="u-hesap"><option value="">Tüm hesaplar</option>
+        ${durum.hesaplar.map((h) => `<option value="${kacis(h.ad)}">${kacis(h.kullanici || h.ad)}</option>`).join('')}</select>
+      <label>Tür</label>
+      <select id="u-tur"><option value="karisik">Karışık</option><option value="gorsel">Görsel</option>
+        <option value="carousel">Carousel (kaydırmalı)</option><option value="reels">Reels</option></select>
+      <label>Kaç gönderi</label>
+      <select id="u-adet"><option value="0">Boş saatleri doldur</option>
+        ${[1, 2, 3, 4, 5, 6].map((n) => `<option>${n}</option>`).join('')}</select>
+      <label>Özel konu (isteğe bağlı)</label>
+      <input id="u-konu" placeholder="Hafta sonu kahvaltı kampanyası">
+      <div class="satir"><button class="d ana" id="u-basla">Üretmeye başla</button></div>
+      <p class="not">Yapay zekâ fikirleri ve metinleri yazar, görseller Sprite Atölye'de çizilir, Reels videosu otomatik kurgulanır.
+      Gönderi başına 2-6 dakika sürer. Bitince Taslaklar'a düşer. Her gece 03:00'te boş saatler için kendiliğinden de üretir.</p>
+    </div>
+    <h2>Son bulut işleri</h2><div id="isler" class="kart"><p class="not">Yükleniyor…</p></div>`;
+  $('#u-basla').onclick = (e) => is(e.target, async () => {
+    await durum.gh.calistir('uret.yml', {
+      hesap: $('#u-hesap').value, tur: $('#u-tur').value, adet: $('#u-adet').value, konu: $('#u-konu').value.trim(),
+    });
+    bildir('Üretim başladı. Bitince Taslaklar\'da görünecek.', 6000);
+    setTimeout(isleriGoster, 3000);
+  });
+  isleriGoster();
+}
+
+async function isleriGoster() {
+  const kutu = $('#isler');
+  if (!kutu) return;
+  try {
+    const isler = await durum.gh.sonCalismalar(10);
+    const ikon = (r) => (r.status !== 'completed' ? '⏳' : r.conclusion === 'success' ? '✅' : '❌');
+    kutu.innerHTML = isler.map((r) => `<div class="ust"><span>${ikon(r)} ${kacis(r.display_title || r.name)}</span>
+      <a href="${r.html_url}" target="_blank" class="kucuk">${zamanYaz(r.created_at)}</a></div>`).join('') || '<p class="not">Henüz iş yok.</p>';
+  } catch (e) {
+    kutu.innerHTML = `<p class="not">İşler okunamadı: ${kacis(e.message)}</p>`;
+  }
+}
+
+function yorumlar() {
+  const bekleyen = Object.entries(durum.yorumlar).filter(([, y]) => y.durum === 'bekliyor' || y.durum === 'hata')
+    .sort((a, b) => (b[1].zaman || '').localeCompare(a[1].zaman || ''));
+  icerik().innerHTML = `
+    <div class="satir" style="margin:0 0 12px"><button class="d" id="y-kontrol">Yorumları şimdi kontrol et</button></div>
+    ${bekleyen.map(([id, y]) => `<div class="kart" data-id="${kacis(id)}">
+      <div class="ust"><span><b>${kacis(hesapAdi(y.hesap))}</b> · ${zamanYaz(y.zaman)}</span>${y.durum === 'hata' ? rozet('hata') : ''}</div>
+      <p class="kucuk">${kacis(y.medya_ozet.slice(0, 70))}…</p>
+      <div class="yorum-metni"><b>@${kacis(y.kullanici)}</b> ${kacis(y.metin)}</div>
+      <label>Cevap</label><textarea class="cevap" style="min-height:70px">${kacis(y.taslak)}</textarea>
+      <div class="satir"><button class="d ana gonder">Gönder</button><button class="d yoksay">Yoksay</button></div>
+    </div>`).join('') || '<div class="bos">Cevap bekleyen yorum yok.</div>'}
+    <p class="not">Onayladığın cevaplar en geç bir saat içinde gönderilir (saatte bir kontrol).</p>`;
+
+  $('#y-kontrol').onclick = (e) => is(e.target, async () => {
+    await durum.gh.calistir('yorum.yml');
+    bildir('Kontrol başladı, birkaç dakika sonra yenile.');
+  });
+  const yaz = (id, alanlar, mesaj) => durum.gh.guncelle('veri/yorumlar.json', (k) => {
+    k[id] = { ...k[id], ...alanlar };
+    return k;
+  }, mesaj, {}).then((k) => (durum.yorumlar = k));
+  icerik().querySelectorAll('.kart[data-id]').forEach((k) => {
+    const id = k.dataset.id;
+    $('.gonder', k).onclick = (e) => is(e.target, async () => {
+      const cevap = $('.cevap', k).value.trim();
+      if (!cevap) throw new Error('Cevap boş');
+      await yaz(id, { taslak: cevap, durum: 'onayli' }, 'Yorum cevabı onaylandı');
+      await durum.gh.calistir('yorum.yml').catch(() => {});
+      bildir('Cevap gönderiliyor.');
+      ciz();
+    });
+    $('.yoksay', k).onclick = (e) => is(e.target, async () => {
+      await yaz(id, { durum: 'yoksay' }, 'Yorum yoksayıldı');
+      ciz();
+    });
+  });
+}
+
+const STILLER = { other: 'Gerçekçi fotoğraf', cartoon: 'Çizgi film', chibi: 'Sevimli (chibi)', dark: 'Karanlık fantastik', pixel: 'Pixel art' };
+const sirAdi = (ad) => 'IG_' + ad.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+
+function hesapFormu(h = {}) {
+  const gunler = h.gunler || [0, 1, 2, 3, 4, 5, 6];
+  return `<div class="kart" id="h-form">
+    <h2 style="margin-top:0">${h.ad ? 'Hesabı düzenle' : 'Yeni hesap'}</h2>
+    <label>Kısa ad (küçük harf, Türkçe karaktersiz)</label>
+    <input id="h-ad" value="${kacis(h.ad)}" ${h.ad ? 'disabled' : ''} placeholder="kafe">
+    <label>Instagram kullanıcı adı</label><input id="h-kullanici" value="${kacis(h.kullanici)}" placeholder="@trabzonkafe">
+    <label>Hesap ne hakkında?</label>
+    <textarea id="h-konu" style="min-height:70px" placeholder="Trabzon'da deniz manzaralı bir kafe: kahvaltı, Türk kahvesi, tatlılar">${kacis(h.konu)}</textarea>
+    <label>Hedef kitle</label><input id="h-hedef" value="${kacis(h.hedef)}" placeholder="Trabzonlu gençler ve turistler">
+    <label>Ses tonu</label><input id="h-ton" value="${kacis(h.ton || 'samimi')}">
+    <label>Yorum cevapları için bilgiler (adres, saatler, fiyatlar…)</label>
+    <textarea id="h-bilgiler" style="min-height:60px">${kacis(h.bilgiler)}</textarea>
+    <label>Görsel tarzı</label>
+    <select id="h-stil">${Object.entries(STILLER).map(([k, v]) => `<option value="${k}" ${h.stil === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <label>Paylaşım saatleri (virgülle)</label><input id="h-saatler" value="${kacis((h.saatler || ['12:30', '20:00']).join(', '))}">
+    <label>Paylaşım günleri</label>
+    <div class="gunler">${GUNLER.map((g, i) => `<label><input type="checkbox" value="${i}" ${gunler.includes(i) ? 'checked' : ''}>${g}</label>`).join('')}</div>
+    <label>Reels oranı: <b id="h-oran-yaz">${Math.round((h.reels_orani ?? 0.3) * 100)}%</b></label>
+    <input id="h-oran" type="range" min="0" max="100" step="10" value="${Math.round((h.reels_orani ?? 0.3) * 100)}">
+    <div class="onay"><input type="checkbox" id="h-oto-p" ${h.otomatik_paylas ? 'checked' : ''}><label for="h-oto-p" style="margin:0">Taslakları onay beklemeden paylaş</label></div>
+    <div class="onay"><input type="checkbox" id="h-oto-c" ${h.otomatik_cevap ? 'checked' : ''}><label for="h-oto-c" style="margin:0">Yorumlara onay beklemeden cevap ver</label></div>
+    <div class="satir"><button class="d ana" id="h-kaydet">Kaydet</button>${h.ad ? '<button class="d kotu" id="h-sil">Sil</button>' : ''}<button class="d" id="h-vazgec">Vazgeç</button></div>
+  </div>`;
+}
+
+function hesaplar() {
+  const sir = durum.secretler;
+  icerik().innerHTML = `
+    ${durum.hesaplar.map((h) => {
+      const td = durum.tokenDurumu[h.ad];
+      const var_ = sir ? sir.includes(sirAdi(h.ad)) : null;
+      const tokenRozet = var_ === false ? '<span class="rozet kotu">Token yok</span>'
+        : td?.durum === 'hata' ? '<span class="rozet kotu">Token hatalı</span>'
+        : td?.durum === 'elle' ? '<span class="rozet uyari">Token yenilenmeli</span>'
+        : '<span class="rozet iyi">Bağlı</span>';
+      return `<div class="kart" data-ad="${kacis(h.ad)}">
+        <div class="ust"><b style="color:var(--yazi);font-size:15px">${kacis(h.kullanici || h.ad)}</b>${tokenRozet}</div>
+        <p class="not">${kacis(h.konu)}</p>
+        <p class="kucuk">Saatler: ${kacis((h.saatler || []).join(', '))} · ${STILLER[h.stil] || 'Gerçekçi'} · Secret adı: <code>${sirAdi(h.ad)}</code></p>
+        ${td?.hata ? `<p class="kucuk" style="color:var(--kotu)">${kacis(td.hata)}</p>` : ''}
+        <div class="satir"><button class="d duzenle">Düzenle</button></div>
+      </div>`;
+    }).join('')}
+    <div id="form-yeri"></div>
+    <div class="satir"><button class="d ana" id="h-yeni">+ Hesap ekle</button></div>
+    ${kurulumRehberi()}
+    <div class="kart"><h2 style="margin-top:0">Uygulama ayarı</h2>
+      <p class="not">Repo: <code>${kacis(durum.gh.repo)}</code></p>
+      <div class="satir"><button class="d kotu" id="cikis">GitHub token'ını değiştir</button></div></div>`;
+
+  const formAc = (h) => {
+    $('#form-yeri').innerHTML = hesapFormu(h);
+    $('#h-form').scrollIntoView({ behavior: 'smooth' });
+    $('#h-oran').oninput = (e) => ($('#h-oran-yaz').textContent = e.target.value + '%');
+    $('#h-vazgec').onclick = () => ($('#form-yeri').innerHTML = '');
+    $('#h-kaydet').onclick = (e) => is(e.target, () => hesapKaydet(h));
+    if (h?.ad) $('#h-sil').onclick = (e) => is(e.target, () => hesapSil(h.ad));
+  };
+  $('#h-yeni').onclick = () => formAc({});
+  icerik().querySelectorAll('.kart[data-ad] .duzenle').forEach((b) => {
+    b.onclick = () => formAc(durum.hesaplar.find((h) => h.ad === b.closest('.kart').dataset.ad));
+  });
+  $('#cikis').onclick = () => {
+    localStorage.removeItem('gh_token');
+    baslat();
+  };
+}
+
+async function hesapKaydet(eski) {
+  const ad = (eski.ad || $('#h-ad').value).trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9_-]{1,30}$/.test(ad)) throw new Error('Kısa ad: küçük harf, rakam, - ya da _ (2-31 karakter)');
+  const saatler = $('#h-saatler').value.split(',').map((s) => s.trim()).filter(Boolean);
+  if (!saatler.length || saatler.some((s) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(s))) throw new Error('Saatleri 09:00, 19:30 biçiminde yaz');
+  let kullanici = $('#h-kullanici').value.trim();
+  if (kullanici && !kullanici.startsWith('@')) kullanici = '@' + kullanici;
+  const hesap = {
+    ...eski, ad, kullanici, aktif: true,
+    konu: $('#h-konu').value.trim(), hedef: $('#h-hedef').value.trim(), ton: $('#h-ton').value.trim(),
+    bilgiler: $('#h-bilgiler').value.trim(), stil: $('#h-stil').value, saatler,
+    gunler: [...document.querySelectorAll('.gunler input:checked')].map((i) => Number(i.value)),
+    reels_orani: Number($('#h-oran').value) / 100,
+    otomatik_paylas: $('#h-oto-p').checked, otomatik_cevap: $('#h-oto-c').checked,
+  };
+  if (!hesap.konu) throw new Error('Hesabın ne hakkında olduğunu yaz — içerik buna göre üretilir');
+  const d = await durum.gh.guncelle('veri/hesaplar.json', (v) => {
+    const liste = v.hesaplar || [];
+    if (!eski.ad && liste.some((h) => h.ad === ad)) throw new Error('Bu kısa ad zaten var');
+    const i = liste.findIndex((h) => h.ad === ad);
+    if (i >= 0) liste[i] = hesap; else liste.push(hesap);
+    return { hesaplar: liste };
+  }, eski.ad ? `Hesap güncellendi: ${ad}` : `Hesap eklendi: ${ad}`, { hesaplar: [] });
+  durum.hesaplar = d.hesaplar;
+  bildir(eski.ad ? 'Kaydedildi' : `Eklendi. Şimdi GitHub'da ${sirAdi(ad)} secret'ını ekle (rehber aşağıda).`, 7000);
+  ciz();
+}
+
+async function hesapSil(ad) {
+  if (!confirm(`${ad} hesabı silinsin mi? (Instagram hesabına dokunulmaz)`)) return;
+  const d = await durum.gh.guncelle('veri/hesaplar.json', (v) => ({ hesaplar: (v.hesaplar || []).filter((h) => h.ad !== ad) }),
+    `Hesap silindi: ${ad}`, { hesaplar: [] });
+  durum.hesaplar = d.hesaplar;
+  ciz();
+}
+
+function kurulumRehberi() {
+  const r = durum.gh.repo;
+  const eksik = (ad) => (durum.secretler && !durum.secretler.includes(ad) ? ' <span class="rozet kotu">eksik</span>' : durum.secretler ? ' <span class="rozet iyi">tamam</span>' : '');
+  return `<div class="kart"><h2 style="margin-top:0">Kurulum rehberi</h2><ol class="not">
+    <li>Instagram hesabını <b>Profesyonel hesap</b> yap (Ayarlar → Hesap türü → İşletme ya da Üretici).</li>
+    <li><a href="https://developers.facebook.com/apps" target="_blank">developers.facebook.com</a>'da uygulama oluştur → <b>Instagram</b> ürününü ekle →
+      "API setup with Instagram login" → hesabını ekleyip <b>Generate token</b> ile token al.</li>
+    <li><a href="https://github.com/${r}/settings/secrets/actions/new" target="_blank">GitHub → Secrets → New</a>:
+      ad olarak hesap kartındaki <code>IG_…</code> adını, değer olarak token'ı yapıştır.</li>
+    <li>Aynı yere bir kez: <code>LLM_ANAHTAR</code> (EVREN anahtarı)${eksik('LLM_ANAHTAR')} ve
+      <code>SPRITE_KEY</code> (Sprite Atölye anahtarın)${eksik('SPRITE_KEY')}.</li>
+    <li><a href="https://github.com/${r}/settings/pages" target="_blank">Settings → Pages</a> → Source: <b>GitHub Actions</b> (Instagram görselleri buradan çeker).</li>
+  </ol></div>`;
+}
+
+function kurulumYonlendir() {
+  icerik().innerHTML = `<div class="bos">Önce bir Instagram hesabı ekle.<br><br><button class="d ana" data-git="hesaplar">Hesap ekle</button></div>`;
+}
+
+const SAYFALAR = { taslaklar, takvim, uret, yorumlar, hesaplar };
+
+function ciz() {
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('aktif', b.dataset.sayfa === durum.sayfa));
+  SAYFALAR[durum.sayfa]();
+  icerik().querySelectorAll('[data-git]').forEach((b) => (b.onclick = () => git(b.dataset.git)));
+}
+
+function git(sayfa) {
+  durum.sayfa = sayfa;
+  ciz();
+  window.scrollTo(0, 0);
+}
+
+function girisEkrani(hata = '') {
+  icerik().innerHTML = `<div class="kart">
+    <h2 style="margin-top:0">Hoş geldin</h2>
+    <p class="not">Uygulama verilerini GitHub'daki <code>${VARSAYILAN_REPO}</code> reposunda tutar. Bağlanmak için bir GitHub token'ı gir:</p>
+    <ol class="not">
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank">Yeni fine-grained token</a> aç.</li>
+      <li>Repository access: <b>Only select repositories → instaotomat</b>.</li>
+      <li>Permissions: <b>Contents</b>, <b>Actions</b> → Read and write; <b>Secrets</b> → Read-only.</li>
+    </ol>
+    <label>GitHub token</label><input id="g-token" type="password" placeholder="github_pat_…">
+    <label>Repo</label><input id="g-repo" value="${kacis(localStorage.getItem('gh_repo') || VARSAYILAN_REPO)}">
+    ${hata ? `<p class="kucuk" style="color:var(--kotu)">${kacis(hata)}</p>` : ''}
+    <div class="satir"><button class="d ana" id="g-baglan">Bağlan</button></div>
+  </div>`;
+  $('#g-baglan').onclick = (e) => is(e.target, async () => {
+    const token = $('#g-token').value.trim();
+    const repo = $('#g-repo').value.trim();
+    if (!token) throw new Error('Token boş');
+    const gh = new GitHub(token, repo);
+    await gh.istek('');
+    localStorage.setItem('gh_token', token);
+    localStorage.setItem('gh_repo', repo);
+    await baslat();
+  });
+}
+
+async function baslat() {
+  const token = localStorage.getItem('gh_token');
+  if (!token) return girisEkrani();
+  durum.gh = new GitHub(token, localStorage.getItem('gh_repo') || VARSAYILAN_REPO);
+  icerik().innerHTML = '<div class="bos">Yükleniyor…</div>';
+  try {
+    await yukle();
+  } catch (e) {
+    if (e.durum === 401) {
+      localStorage.removeItem('gh_token');
+      return girisEkrani('Token geçersiz ya da süresi dolmuş.');
+    }
+    icerik().innerHTML = `<div class="bos">Veriler okunamadı: ${kacis(e.message)}</div>`;
+    return;
+  }
+  if (!durum.hesaplar.length) durum.sayfa = 'hesaplar';
+  ciz();
+}
+
+document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => durum.gh && git(b.dataset.sayfa)));
+$('#yenile').onclick = (e) => durum.gh && is(e.target, async () => {
+  await yukle();
+  ciz();
+  bildir('Güncellendi');
+});
+baslat();

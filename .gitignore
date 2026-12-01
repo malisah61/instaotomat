@@ -1,0 +1,5 @@
+node_modules/
+android/
+_site/
+__pycache__/
+*.pyc

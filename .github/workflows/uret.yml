@@ -1,0 +1,56 @@
+name: İçerik üret
+
+# Her gece (03:00 TR) hesapların önümüzdeki 3 gündeki boş paylaşım saatleri için taslak üretir.
+# Uygulamadaki "Üret" düğmesi de bunu çalıştırır.
+run-name: "Üret ${{ inputs.hesap || 'tüm hesaplar' }} ${{ inputs.konu }}"
+on:
+  schedule:
+    - cron: '7 0 * * *'
+  workflow_dispatch:
+    inputs:
+      hesap:
+        description: 'Hesap adı (boş = hepsi)'
+        default: ''
+      adet:
+        description: 'Kaç gönderi (0 = boş saatler kadar)'
+        default: '0'
+      konu:
+        description: 'İsteğe bağlı özel konu / kampanya'
+        default: ''
+      tur:
+        description: 'karisik | gorsel | carousel | reels'
+        default: 'karisik'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: uret
+  cancel-in-progress: false
+
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pillow
+      - name: ffmpeg
+        run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Üret
+        env:
+          SIRLAR: ${{ toJSON(secrets) }}
+          IN_HESAP: ${{ inputs.hesap }}
+          IN_ADET: ${{ inputs.adet || '0' }}
+          IN_KONU: ${{ inputs.konu }}
+          IN_TUR: ${{ inputs.tur || 'karisik' }}
+        run: python3 bulut/uret.py --hesap "$IN_HESAP" --adet "$IN_ADET" --konu "$IN_KONU" --tur "$IN_TUR"
+      - name: Kaydet
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash bulut/kaydet.sh "Yeni taslaklar"

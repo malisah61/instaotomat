@@ -1,0 +1,58 @@
+:root {
+  --bg: #f6f5f7; --kart: #fff; --yazi: #1d1b20; --soluk: #6b6870; --cizgi: #e4e1e8;
+  --ana: #c13584; --ana-acik: #fbe7f2; --iyi: #1f8a4c; --kotu: #c62828; --uyari: #b26a00;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #121014; --kart: #1d1a20; --yazi: #ece9ef; --soluk: #a29ea8; --cizgi: #332f37;
+          --ana: #e05aa5; --ana-acik: #3a1d2d; --iyi: #4cc37e; --kotu: #ef6b6b; --uyari: #e0a040; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--yazi); padding-bottom: 76px; }
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+         padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); background: var(--kart);
+         border-bottom: 1px solid var(--cizgi); }
+h1 { font-size: 20px; margin: 0; color: var(--ana); }
+h2 { font-size: 17px; margin: 18px 0 8px; }
+main { padding: 12px; max-width: 720px; margin: 0 auto; }
+nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--kart);
+      border-top: 1px solid var(--cizgi); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+nav button { flex: 1; background: none; border: 0; padding: 8px 0; font-size: 11px; color: var(--soluk);
+             display: flex; flex-direction: column; align-items: center; gap: 2px; }
+nav button span { font-size: 20px; }
+nav button.aktif { color: var(--ana); font-weight: 600; }
+.kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+.ust { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--soluk); margin-bottom: 8px; }
+.rozet { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--ana-acik); color: var(--ana); white-space: nowrap; }
+.rozet.iyi { background: color-mix(in srgb, var(--iyi) 15%, transparent); color: var(--iyi); }
+.rozet.kotu { background: color-mix(in srgb, var(--kotu) 15%, transparent); color: var(--kotu); }
+.rozet.uyari { background: color-mix(in srgb, var(--uyari) 15%, transparent); color: var(--uyari); }
+.medya { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; margin-bottom: 8px; }
+.medya img, .medya video { height: 260px; border-radius: 10px; scroll-snap-align: start; background: var(--cizgi); flex-shrink: 0; }
+textarea, input, select { width: 100%; font: inherit; font-size: 15px; padding: 9px 10px; border-radius: 10px;
+                          border: 1px solid var(--cizgi); background: var(--bg); color: var(--yazi); }
+textarea { min-height: 110px; resize: vertical; }
+label { display: block; font-size: 13px; color: var(--soluk); margin: 10px 0 4px; }
+.satir { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.satir > * { flex: 1; }
+button.d { font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--cizgi);
+           background: var(--kart); color: var(--yazi); }
+button.d.ana { background: var(--ana); border-color: var(--ana); color: #fff; font-weight: 600; }
+button.d.kotu { color: var(--kotu); }
+button:disabled { opacity: .5; }
+button.ikon { background: none; border: 0; font-size: 22px; color: var(--yazi); }
+.bos { text-align: center; color: var(--soluk); padding: 32px 12px; }
+.not { font-size: 13px; color: var(--soluk); line-height: 1.5; }
+.kucuk { font-size: 12px; color: var(--soluk); }
+.yorum-metni { background: var(--bg); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+.onay { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.onay input { width: auto; }
+.gunler { display: flex; gap: 4px; }
+.gunler label { flex: 1; text-align: center; margin: 0; padding: 6px 0; border: 1px solid var(--cizgi); border-radius: 8px; }
+.gunler input { display: none; }
+.gunler label:has(input:checked) { background: var(--ana-acik); color: var(--ana); border-color: var(--ana); }
+#bildirim { position: fixed; left: 12px; right: 12px; bottom: 84px; background: var(--yazi); color: var(--bg);
+            padding: 12px 14px; border-radius: 12px; z-index: 10; font-size: 14px; }
+code { font-size: 13px; background: var(--bg); padding: 1px 5px; border-radius: 5px; }
+ol { padding-left: 20px; } li { margin-bottom: 6px; }
+a { color: var(--ana); }

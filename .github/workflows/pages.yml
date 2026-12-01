@@ -1,0 +1,47 @@
+name: Web
+
+# Web paneli (www/) ve Instagram'ın çekeceği medya dosyaları (medya/) GitHub Pages'te yayınlanır:
+# https://malisah61.github.io/instaotomat/  ·  https://malisah61.github.io/instaotomat/medya/<id>/1.jpg
+on:
+  push:
+    branches: [main]
+    paths: ['www/**', 'medya/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  hazirla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Site klasörü
+        run: |
+          v=${GITHUB_SHA::7}
+          mkdir -p _site
+          cp -r www/* _site/
+          cp -r medya _site/medya
+          sed -i -E "s#(src|href)=\"(js/[a-z]+\.js|style\.css)\"#\1=\"\2?v=$v\"#g" _site/index.html
+          sed -i -E "s#from '\./([a-z]+)\.js'#from './\1.js?v=$v'#g" _site/js/*.js
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  yayinla:
+    needs: hazirla
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.dagit.outputs.page_url }}
+    steps:
+      - id: dagit
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,17 @@
+{
+  "name": "instaotomat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Birden çok Instagram hesabı için içerik üretimi, zamanlanmış paylaşım ve yorum cevapları",
+  "scripts": {
+    "check": "node --check www/js/app.js && node --check www/js/github.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}

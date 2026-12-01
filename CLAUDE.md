@@ -1,0 +1,17 @@
+# InstaOtomat — geliştirici notları
+
+Mehmet Ali'nin çok hesaplı Instagram otomasyon uygulaması. Onunla **Türkçe** konuş. PR açma; işi bitirip doğrudan `main`'e gönder.
+
+## Yapı
+- `bulut/` Python (yalnızca stdlib + Pillow; jeton.py'de pynacl). Actions'ta `SIRLAR=${{ toJSON(secrets) }}` ile secret'lar gelir.
+  - `uret.py` LLM planı → `motor.py` (Sprite Atölye Modal motoru, `/is/generate` kuyruğu) → `medya.py` (Pillow, ffmpeg) → `veri/gonderiler/<id>.json`
+  - `paylas.py` resmi Instagram API (Instagram Login, graph.instagram.com) — `instagram.py`
+  - `yorum.py` → `veri/yorumlar.json`; `jeton.py` token yenileme → `veri/token_durumu.json`
+  - `kaydet.sh` commit + pull --rebase + push; medya değiştiyse pages.yml'yi dispatch eder (GITHUB_TOKEN push'u workflow tetiklemez)
+- `www/` uygulama (web + Capacitor APK). Saf ES modülleri, derleme yok. Veriyi GitHub contents API ile okur/yazar.
+- Gönderi durumları: taslak → onayli → paylasildi | hata | reddedildi. Zamanlar `+03:00` ISO.
+
+## Kurallar
+- Başka profillere otomatik beğeni/yorum/takip ekleme (Instagram kurallarına aykırı, hesap kapanır).
+- Instagram medyayı herkese açık URL'den çeker: Pages (`site_url`) + `medya/`. Paylaşmadan önce URL HEAD ile kontrol edilir.
+- Değişiklikten sonra: `python3 -m unittest discover test` ve `npm run check`.

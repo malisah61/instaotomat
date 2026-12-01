@@ -1,0 +1,20 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+    paths: ['bulut/**', 'test/**', 'www/**']
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pillow
+      - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - run: python3 -m unittest discover test -v
+      - run: for f in www/js/*.js; do node --check "$f"; done

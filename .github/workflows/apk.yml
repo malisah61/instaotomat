@@ -1,0 +1,55 @@
+name: APK
+
+# Android uygulaması: www/ Capacitor ile paketlenir, "son" sürümüne InstaOtomat.apk olarak konur.
+on:
+  push:
+    branches: [main]
+    paths: ['www/**', 'package.json', 'capacitor.config.json', '.github/workflows/apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm install
+      - run: npm run check
+      - name: Android projesi
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Sabit imza (güncellemeler üstüne kurulsun)
+        run: |
+          mkdir -p ~/.android
+          cp keystore/debug.keystore ~/.android/debug.keystore
+      - name: APK derle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../InstaOtomat.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InstaOtomat-apk
+          path: InstaOtomat.apk
+      - name: "'son' sürümünü yayınla"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete son --yes --cleanup-tag || true
+          for i in 1 2 3 4; do
+            gh release create son InstaOtomat.apk --title "InstaOtomat (son sürüm)" \
+              --notes "Commit: ${GITHUB_SHA::7} — telefondan InstaOtomat.apk dosyasını indirip kur." && exit 0
+            sleep $((i * 15))
+          done
+          exit 1

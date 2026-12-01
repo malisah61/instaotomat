@@ -22,17 +22,28 @@ def erisilebilir(url):
 def ig_id(ig, hesap):
     if not hesap.get("ig_id"):
         ben = ig.ben()
-        hesap["ig_id"] = ben.get("user_id") or ben.get("id")
+        hedef = (hesap.get("kullanici") or "").lstrip("@").lower()
+        for h in ben.get("hepsi", [ben]):  # bir token birden çok hesabı kapsayabilir
+            if hedef and (h.get("username") or "").lower() == hedef:
+                ben = h
+        hesap["ig_id"] = ben["id"]
         hesap["kullanici"] = hesap.get("kullanici") or "@" + ben.get("username", "")
         hesap_kaydet(hesap)
     return hesap["ig_id"]
+
+
+def istemci(hesap, tok, istek=None):
+    a = ayar()
+    if hesap.get("giris") == "instagram":
+        return Instagram(tok, a.get("ig_surum_eski", "v23.0"), istek, "instagram")
+    return Instagram(tok, a["ig_surum"], istek, "unified")
 
 
 def paylas(g, hesap, site, istek=None, kontrol=erisilebilir):
     tok = token(hesap)
     if not tok:
         raise IgHata(f"{hesap['ad']} hesabının Instagram token'ı yok (Hesaplar > Token)")
-    ig = Instagram(tok, ayar()["ig_surum"], istek)
+    ig = istemci(hesap, tok, istek)
     hid = ig_id(ig, hesap)
     urller = [f"{site}/{p}" for p in g.get("gorseller", [])]
     video = f"{site}/{g['video']}" if g.get("video") else ""

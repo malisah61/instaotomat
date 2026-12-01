@@ -1,7 +1,10 @@
-"""Instagram API (Instagram Login ile) — resmi uç noktalar.
+"""Instagram API — resmi uç noktalar.
 
-Hesap Business ya da Creator olmalı. Token: uzun ömürlü (60 gün), jeton.py haftada bir yeniler.
-Belgeler: developers.facebook.com/docs/instagram-platform
+İki giriş türü desteklenir:
+- Unified Login (yeni uygulamalar, varsayılan): graph.facebook.com, sistem kullanıcısı token'ı (süresiz),
+  hesap kimliği GET /me/assigned_instagram_accounts.
+- Instagram Login (eski uygulamalar): graph.instagram.com, 60 günlük token, kimlik GET /me.
+Yayınlama, yorum ve cevap uç noktaları ikisinde de aynı yollardır.
 """
 import json
 import time
@@ -10,6 +13,7 @@ import urllib.parse
 import urllib.request
 
 KOK = "https://graph.instagram.com"
+FB_KOK = "https://graph.facebook.com"
 
 
 class IgHata(Exception):
@@ -17,13 +21,15 @@ class IgHata(Exception):
 
 
 class Instagram:
-    def __init__(self, token, surum="v23.0", istek=None):
+    def __init__(self, token, surum="v27.0", istek=None, giris="unified"):
         self.token = token
         self.surum = surum
+        self.giris = giris
+        self.kok = KOK if giris == "instagram" else FB_KOK
         self._istek = istek or _http  # testlerde sahte istek verilir
 
     def _url(self, yol):
-        return f"{KOK}/{self.surum}/{yol.lstrip('/')}"
+        return f"{self.kok}/{self.surum}/{yol.lstrip('/')}"
 
     def get(self, yol, **p):
         p["access_token"] = self.token
@@ -35,7 +41,14 @@ class Instagram:
 
     # --- hesap ---
     def ben(self):
-        return self.get("me", fields="user_id,username,account_type")
+        """{"id": hesap kimliği, "username": ...}"""
+        if self.giris == "instagram":
+            d = self.get("me", fields="user_id,username")
+            return {"id": d.get("user_id") or d.get("id"), "username": d.get("username", "")}
+        liste = self.get("me/assigned_instagram_accounts", fields="id,username").get("data", [])
+        if not liste:
+            raise IgHata("token'a bağlı Instagram hesabı yok (token oluştururken hesabı seçtin mi?)")
+        return {"id": liste[0]["id"], "username": liste[0].get("username", ""), "hepsi": liste}
 
     # --- paylaşım ---
     def _bekle(self, kap_id, sure=600):

@@ -1,4 +1,5 @@
-"""Instagram token'larının süresini uzatır (haftada bir).
+"""Instagram token'larının süresini uzatır (haftada bir). Yalnızca eski Instagram Login hesapları için;
+Unified Login token'ları süresizdir.
 
 Uzun ömürlü token 60 gün geçerli; yenilenince süre baştan başlar. Meta yeni bir token dizesi verirse
 GH_PAT secret'ı tanımlıysa (Secrets: Read and write izinli) GitHub secret'ı güncellenir; değilse uyarı yazılır
@@ -37,6 +38,9 @@ def main():
         tok = s.get(ad)
         if not tok:
             durum[h["ad"]] = {"durum": "yok", "zaman": simdi().isoformat()}
+            continue
+        if h.get("giris") != "instagram":  # Unified Login sistem kullanıcısı token'ı süresiz
+            durum[h["ad"]] = {"durum": "tamam", "not": "süresiz token", "zaman": simdi().isoformat()}
             continue
         try:
             yeni, sure = yenile(tok)

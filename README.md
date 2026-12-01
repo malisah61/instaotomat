@@ -13,7 +13,7 @@ Birden çok Instagram hesabı için: yapay zekâyla **gönderi / carousel / Reel
 | `uret.yml` | her gece 03:07 + "Üret" düğmesi | LLM fikir/metin/etiket yazar → Sprite Atölye görselleri çizer → görsel 1080×1350, Reels 1080×1920 video (yakınlaşma + yazı + geçiş) → taslak |
 | `paylas.yml` | 15 dakikada bir + "Şimdi paylaş" | zamanı gelen onaylı gönderileri resmi Instagram API ile paylaşır |
 | `yorum.yml` | saatte bir | yeni yorumları toplar, cevap taslağı yazar, onaylananları gönderir |
-| `jeton.yml` | haftada bir | Instagram token'larının 60 günlük süresini yeniler |
+| `jeton.yml` | haftada bir | yalnızca eski Instagram Login token'larının 60 günlük süresini yeniler (Unified token'lar süresiz) |
 
 Veri `veri/` klasöründe (hesaplar, gönderiler, yorumlar), görseller `medya/` klasöründe; Instagram görselleri
 GitHub Pages adresinden çeker. Uygulama bu dosyaları GitHub API ile okuyup yazar.
@@ -27,7 +27,10 @@ GitHub Pages adresinden çeker. Uygulama bu dosyaları GitHub API ile okuyup yaz
    - her hesap için `IG_<KISAAD>` — Instagram token'ı (uygulama hesap kartında adı gösterir)
    - isteğe bağlı `GH_PAT` — Meta token'ı yeni dizeyle yenilerse secret'ı otomatik güncellemek için (Secrets: Read and write)
 3. Instagram hesabı **Profesyonel** (İşletme/Üretici) olmalı. Token: developers.facebook.com → uygulama →
-   Instagram → *API setup with Instagram login* → hesabı ekle → *Generate token*.
+   Use cases → Manage messaging & content on Instagram → Customize → *API setup with Unified login* →
+   Create new configuration → redirect URL `https://malisah61.github.io/instaotomat/` → 2. adımda hesabı
+   Instagram Tester yap, daveti kabul et → *Generate token* (süresiz sistem kullanıcısı token'ı).
+   Eski "Instagram login" token'ı kullanan hesaplar için `veri/hesaplar.json`'da hesaba `"giris": "instagram"` ekle.
 4. Uygulamada GitHub token'ı gir (fine-grained, yalnızca bu repo: Contents + Actions okuma/yazma, Secrets okuma).
 
 ## Bilinçli olarak yok

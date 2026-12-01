@@ -4,10 +4,10 @@ veri/yorumlar.json: {yorum_id: {hesap, medya_id, medya_ozet, link, kullanici, me
                                 taslak, durum: bekliyor|onayli|gonderildi|yoksay|hata, cevap_id}}
 Hesapta "otomatik_cevap" açıksa taslak beklemeden gönderilir.
 """
-from instagram import IgHata, Instagram
+from instagram import IgHata
 from llm import Llm
-from paylas import ig_id
-from ortak import VERI, ayar, hesaplar, oku, ozet_yaz, simdi, token, yaz, zaman_oku
+from paylas import ig_id, istemci
+from ortak import VERI, hesaplar, oku, ozet_yaz, simdi, token, yaz, zaman_oku
 
 DOSYA = VERI / "yorumlar.json"
 
@@ -56,13 +56,12 @@ def temizle(kayit, gun=30):
 
 def main(istek=None, llm=None):
     kayit = oku(DOSYA, {}) or {}
-    surum = ayar()["ig_surum"]
     toplam_yeni = gonderilen = 0
     for h in hesaplar():
         tok = token(h)
         if not tok:
             continue
-        ig = Instagram(tok, surum, istek)
+        ig = istemci(h, tok, istek)
         try:
             yeni = topla(ig, h, kayit, ig_id(ig, h))
         except IgHata as e:

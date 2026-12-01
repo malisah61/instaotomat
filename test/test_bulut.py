@@ -104,8 +104,8 @@ class SahteIg:
 
     def __call__(self, yontem, url, govde):
         self.cagrilar.append((yontem, url, govde))
-        if "/me?" in url:
-            return {"user_id": "999", "username": "kafe"}
+        if "assigned_instagram_accounts" in url:
+            return {"data": [{"id": "999", "username": "kafe"}]}
         if url.endswith("/media") and yontem == "POST":
             return {"id": "kap1"}
         if "status_code" in url:
@@ -137,6 +137,7 @@ class PaylasTest(GeciciVeri):
         self.assertEqual(mid, "m1")
         self.assertEqual(ortak.hesaplar()[0]["ig_id"], "999")
         self.assertIn("image_url=https%3A%2F%2Fsite%2Fmedya%2Fg1%2F1.jpg", ig.cagrilar[1][2].decode())
+        self.assertTrue(ig.cagrilar[1][1].startswith("https://graph.facebook.com/v27.0/999/media"))
 
     def test_taslak_otomatik_kapaliysa_paylasilmaz(self):
         import paylas

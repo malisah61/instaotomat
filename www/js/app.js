@@ -370,8 +370,9 @@ function kurulumRehberi() {
   const eksik = (ad) => (durum.secretler && !durum.secretler.includes(ad) ? ' <span class="rozet kotu">eksik</span>' : durum.secretler ? ' <span class="rozet iyi">tamam</span>' : '');
   return `<div class="kart"><h2 style="margin-top:0">Kurulum rehberi</h2><ol class="not">
     <li>Instagram hesabını <b>Profesyonel hesap</b> yap (Ayarlar → Hesap türü → İşletme ya da Üretici).</li>
-    <li><a href="https://developers.facebook.com/apps" target="_blank">developers.facebook.com</a>'da uygulama oluştur → <b>Instagram</b> ürününü ekle →
-      "API setup with Instagram login" → hesabını ekleyip <b>Generate token</b> ile token al.</li>
+    <li>developers.facebook.com'da uygulama oluştur ("Manage messaging &amp; content on Instagram") → Customize →
+      <b>API setup with Unified login</b> → Create new configuration → redirect URL olarak <code>https://malisah61.github.io/instaotomat/</code> →
+      2. adımda hesabını Instagram Tester yap, davetini kabul et → <b>Generate token</b> (bir kez gösterilir, hemen kopyala; süresi dolmaz).</li>
     <li><a href="https://github.com/${r}/settings/secrets/actions/new" target="_blank">GitHub → Secrets → New</a>:
       ad olarak hesap kartındaki <code>IG_…</code> adını, değer olarak token'ı yapıştır.</li>
     <li>Aynı yere bir kez: <code>LLM_ANAHTAR</code> (EVREN anahtarı)${eksik('LLM_ANAHTAR')} ve

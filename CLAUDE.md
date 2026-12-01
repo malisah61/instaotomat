@@ -5,7 +5,7 @@ Mehmet Ali'nin çok hesaplı Instagram otomasyon uygulaması. Onunla **Türkçe*
 ## Yapı
 - `bulut/` Python (yalnızca stdlib + Pillow; jeton.py'de pynacl). Actions'ta `SIRLAR=${{ toJSON(secrets) }}` ile secret'lar gelir.
   - `uret.py` LLM planı → `motor.py` (Sprite Atölye Modal motoru, `/is/generate` kuyruğu) → `medya.py` (Pillow, ffmpeg) → `veri/gonderiler/<id>.json`
-  - `paylas.py` resmi Instagram API (Instagram Login, graph.instagram.com) — `instagram.py`
+  - `paylas.py` resmi Instagram API — `instagram.py`. Varsayılan **Unified Login** (graph.facebook.com v27.0, süresiz SUAT, kimlik `/me/assigned_instagram_accounts`); hesapta `giris: instagram` ise eski graph.instagram.com yolu. Meta yeni uygulamalarda Instagram Login'i kapattı (Ara 2026).
   - `yorum.py` → `veri/yorumlar.json`; `jeton.py` token yenileme → `veri/token_durumu.json`
   - `kaydet.sh` commit + pull --rebase + push; medya değiştiyse pages.yml'yi dispatch eder (GITHUB_TOKEN push'u workflow tetiklemez)
 - `www/` uygulama (web + Capacitor APK). Saf ES modülleri, derleme yok. Veriyi GitHub contents API ile okur/yazar.

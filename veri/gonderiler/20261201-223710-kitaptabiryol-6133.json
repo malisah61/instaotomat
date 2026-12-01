@@ -2,7 +2,7 @@
   "id": "20261201-223710-kitaptabiryol-6133",
   "hesap": "kitaptabiryol",
   "tur": "reels",
-  "durum": "taslak",
+  "durum": "onayli",
   "olusturma": "2026-12-01T22:37:10.194834+03:00",
   "zaman": "2026-12-02T12:30:00+03:00",
   "fikir": "Tasavvufun içsel huzuru ve aşkla dolu dünyasını bir anlık görüntüyle anlatmak.",
@@ -10,5 +10,7 @@
   "gorseller": [
     "medya/20261201-223710-kitaptabiryol-6133/kapak.jpg"
   ],
-  "video": "medya/20261201-223710-kitaptabiryol-6133/reels.mp4"
+  "video": "medya/20261201-223710-kitaptabiryol-6133/reels.mp4",
+  "hata": "",
+  "deneme": 0
 }

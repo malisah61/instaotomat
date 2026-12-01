@@ -42,6 +42,8 @@ def main():
     ap.add_argument("--hesap", required=True)
     ap.add_argument("--kod", required=True)
     a = ap.parse_args()
+    if not a.hesap.strip() or not a.kod.strip():
+        raise SystemExit("hesap ve kod gerekli")
     liste = hesaplar(a.hesap)
     if not liste:
         raise SystemExit(f"'{a.hesap}' adlı hesap yok")

@@ -8,10 +8,10 @@ on:
     inputs:
       hesap:
         description: 'Hesap adı'
-        required: true
+        default: ''
       kod:
         description: 'Meta girişinden dönen kod'
-        required: true
+        default: ''
 
 permissions:
   contents: write
@@ -39,4 +39,4 @@ jobs:
       - name: Kaydet
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash bulut/kaydet.sh "Instagram bağlandı: ${{ inputs.hesap }}"
+        run: bash bulut/kaydet.sh "Instagram bağlandı"

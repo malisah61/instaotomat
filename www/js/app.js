@@ -402,17 +402,26 @@ function git(sayfa) {
 function girisEkrani(hata = '') {
   icerik().innerHTML = `<div class="kart">
     <h2 style="margin-top:0">Hoş geldin</h2>
-    <p class="not">Uygulama verilerini GitHub'daki <code>${VARSAYILAN_REPO}</code> reposunda tutar. Bağlanmak için bir GitHub token'ı gir:</p>
+    <p class="not">Bir kereye mahsus GitHub'a bağlanman gerekiyor:</p>
     <ol class="not">
-      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank">Yeni fine-grained token</a> aç.</li>
-      <li>Repository access: <b>Only select repositories → instaotomat</b>.</li>
-      <li>Permissions: <b>Contents</b>, <b>Actions</b> → Read and write; <b>Secrets</b> → Read-only.</li>
+      <li><a href="https://github.com/settings/tokens/new?scopes=repo,workflow&description=InstaOtomat&default_expires_at=none" target="_blank"><b>Bu bağlantıya</b></a> bas — her şey hazır doldurulmuş gelir.</li>
+      <li>Sayfanın en altındaki yeşil <b>Generate token</b> düğmesine bas.</li>
+      <li>Çıkan <code>ghp_…</code> ile başlayan yazıyı kopyala, aşağıya yapıştır.</li>
     </ol>
-    <label>GitHub token</label><input id="g-token" type="password" placeholder="github_pat_…">
+    <label>GitHub token</label>
+    <div style="display:flex;gap:8px"><input id="g-token" type="password" placeholder="ghp_…" style="flex:1">
+      <button class="d" id="g-yapistir" type="button">Yapıştır</button></div>
     <label>Repo</label><input id="g-repo" value="${kacis(localStorage.getItem('gh_repo') || VARSAYILAN_REPO)}">
     ${hata ? `<p class="kucuk" style="color:var(--kotu)">${kacis(hata)}</p>` : ''}
     <div class="satir"><button class="d ana" id="g-baglan">Bağlan</button></div>
   </div>`;
+  $('#g-yapistir').onclick = async () => {
+    try {
+      $('#g-token').value = (await navigator.clipboard.readText()).trim();
+    } catch {
+      bildir('Panoya erişilemedi; kutuya basılı tutup Yapıştır de.');
+    }
+  };
   $('#g-baglan').onclick = (e) => is(e.target, async () => {
     const token = $('#g-token').value.trim();
     const repo = $('#g-repo').value.trim();
@@ -421,7 +430,7 @@ function girisEkrani(hata = '') {
     try {
       await gh.istek('');
     } catch (e) {
-      if (e.durum === 404) throw new Error(`Token "${repo}" reposunu göremiyor. Token oluştururken Repository access kısmında instaotomat'ı seçtiğinden emin ol.`);
+      if (e.durum === 404) throw new Error(`Token "${repo}" reposunu göremiyor. Bağlantıdaki hazır token'ı kullan (repo izni işaretli olmalı).`);
       if (e.durum === 401) throw new Error('Token geçersiz — tamamını kopyaladığından emin ol.');
       throw e;
     }

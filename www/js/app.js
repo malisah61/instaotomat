@@ -16,6 +16,7 @@ const durum = {
   yorumlar: {},
   tokenDurumu: {},
   secretler: null,
+  ayar: {},
 };
 
 const $ = (s, kok = document) => kok.querySelector(s);
@@ -61,12 +62,14 @@ const girisIso = (v) => (v ? `${v}:00+03:00` : '');
 
 async function yukle() {
   const gh = durum.gh;
-  const [h, y, t, dosyalar] = await Promise.all([
+  const [h, y, t, dosyalar, a] = await Promise.all([
     gh.jsonOku('veri/hesaplar.json', { hesaplar: [] }),
     gh.jsonOku('veri/yorumlar.json', {}),
     gh.jsonOku('veri/token_durumu.json', {}),
     gh.liste('veri/gonderiler'),
+    gh.jsonOku('veri/ayar.json', {}),
   ]);
+  durum.ayar = a.veri || {};
   durum.hesaplar = h.veri?.hesaplar || [];
   durum.yorumlar = y.veri || {};
   durum.tokenDurumu = t.veri || {};
@@ -291,8 +294,8 @@ function hesaplar() {
   icerik().innerHTML = `
     ${durum.hesaplar.map((h) => {
       const td = durum.tokenDurumu[h.ad];
-      const var_ = sir ? sir.includes(sirAdi(h.ad)) : null;
-      const tokenRozet = var_ === false ? '<span class="rozet kotu">Token yok</span>'
+      const var_ = (sir ? sir.includes(sirAdi(h.ad)) : null) || td?.durum === 'tamam' || null;
+      const tokenRozet = var_ === null && sir ? '<span class="rozet kotu">Bağlı değil</span>'
         : td?.durum === 'hata' ? '<span class="rozet kotu">Token hatalı</span>'
         : td?.durum === 'elle' ? '<span class="rozet uyari">Token yenilenmeli</span>'
         : '<span class="rozet iyi">Bağlı</span>';
@@ -301,7 +304,7 @@ function hesaplar() {
         <p class="not">${kacis(h.konu)}</p>
         <p class="kucuk">Saatler: ${kacis((h.saatler || []).join(', '))} · ${STILLER[h.stil] || 'Gerçekçi'} · Secret adı: <code>${sirAdi(h.ad)}</code></p>
         ${td?.hata ? `<p class="kucuk" style="color:var(--kotu)">${kacis(td.hata)}</p>` : ''}
-        <div class="satir"><button class="d duzenle">Düzenle</button></div>
+        <div class="satir">${var_ ? '' : '<button class="d ana bagla">Instagram ile bağlan</button>'}<button class="d duzenle">Düzenle</button></div>
       </div>`;
     }).join('')}
     <div id="form-yeri"></div>
@@ -320,6 +323,9 @@ function hesaplar() {
     if (h?.ad) $('#h-sil').onclick = (e) => is(e.target, () => hesapSil(h.ad));
   };
   $('#h-yeni').onclick = () => formAc({});
+  icerik().querySelectorAll('.kart[data-ad] .bagla').forEach((b) => {
+    b.onclick = () => instagramaBaglan(b.closest('.kart').dataset.ad);
+  });
   icerik().querySelectorAll('.kart[data-ad] .duzenle').forEach((b) => {
     b.onclick = () => formAc(durum.hesaplar.find((h) => h.ad === b.closest('.kart').dataset.ad));
   });
@@ -327,6 +333,50 @@ function hesaplar() {
     localStorage.removeItem('gh_token');
     baslat();
   };
+}
+
+const SITE = 'https://malisah61.github.io/instaotomat/';
+
+function instagramaBaglan(ad) {
+  const { meta_app_id: uid, meta_config_id: cfg, ig_surum: v = 'v27.0' } = durum.ayar;
+  if (!uid || !cfg) return bildir('Meta uygulama bilgileri (veri/ayar.json) eksik');
+  const eksik = ['META_UYGULAMA', 'GH_PAT'].filter((s) => durum.secretler && !durum.secretler.includes(s));
+  if (eksik.length) {
+    alert(`Önce GitHub Secrets'a şunları ekle: ${eksik.join(', ')} (Hesaplar > Kurulum rehberi).`);
+    return;
+  }
+  const q = new URLSearchParams({ client_id: uid, config_id: cfg, redirect_uri: SITE, response_type: 'code', state: ad });
+  const url = `https://www.facebook.com/${v}/dialog/oauth?${q}`;
+  // APK'da giriş tarayıcıda açılır, dönüş web sürümüne (github.io) gelir; orada bir kez GitHub token'ı istenir
+  window.open(url, '_blank') || (location.href = url);
+}
+
+/** Meta girişinden dönüş: ?code=…&state=hesap → bağlama işini başlat */
+async function girisDonusu() {
+  const p = new URLSearchParams(location.search);
+  const kod = p.get('code') || sessionStorage.getItem('ig_kod');
+  const ad = p.get('state') || sessionStorage.getItem('ig_hesap');
+  if (p.get('error')) {
+    history.replaceState(null, '', location.pathname);
+    bildir('Instagram bağlantısı iptal edildi: ' + (p.get('error_description') || p.get('error')), 8000);
+    return;
+  }
+  if (!kod || !ad) return;
+  if (!durum.gh) {  // önce GitHub girişi gerekiyor; kodu sakla
+    sessionStorage.setItem('ig_kod', kod);
+    sessionStorage.setItem('ig_hesap', ad);
+    return;
+  }
+  sessionStorage.removeItem('ig_kod');
+  sessionStorage.removeItem('ig_hesap');
+  history.replaceState(null, '', location.pathname);
+  try {
+    await durum.gh.calistir('baglan.yml', { hesap: ad, kod });
+    bildir(`${ad} bağlanıyor… 1 dakika sonra yenile.`, 8000);
+    durum.sayfa = 'hesaplar';
+  } catch (e) {
+    bildir('Bağlama başlatılamadı: ' + e.message, 8000);
+  }
 }
 
 async function hesapKaydet(eski) {
@@ -376,7 +426,10 @@ function kurulumRehberi() {
     <li><a href="https://github.com/${r}/settings/secrets/actions/new" target="_blank">GitHub → Secrets → New</a>:
       ad olarak hesap kartındaki <code>IG_…</code> adını, değer olarak token'ı yapıştır.</li>
     <li>Aynı yere bir kez: <code>LLM_ANAHTAR</code> (EVREN anahtarı)${eksik('LLM_ANAHTAR')} ve
-      <code>SPRITE_KEY</code> (Sprite Atölye anahtarın)${eksik('SPRITE_KEY')}.</li>
+      <code>SPRITE_KEY</code> (Sprite Atölye anahtarın)${eksik('SPRITE_KEY')} ve
+      <code>META_UYGULAMA</code> (Meta → Tools → Graph API Explorer → User or Page: App Token → kopyala)${eksik('META_UYGULAMA')} ve
+      <code>GH_PAT</code> (uygulamaya girerken kullandığın GitHub token'ı)${eksik('GH_PAT')}.</li>
+    <li>Hesap kartındaki <b>Instagram ile bağlan</b>'a bas, Instagram hesabınla giriş yap.</li>
     <li><a href="https://github.com/${r}/settings/pages" target="_blank">Settings → Pages</a> → Source: <b>GitHub Actions</b> (Instagram görselleri buradan çeker).</li>
   </ol></div>`;
 }
@@ -442,7 +495,10 @@ function girisEkrani(hata = '') {
 
 async function baslat() {
   const token = localStorage.getItem('gh_token');
-  if (!token) return girisEkrani();
+  if (!token) {
+    await girisDonusu();
+    return girisEkrani();
+  }
   durum.gh = new GitHub(token, localStorage.getItem('gh_repo') || VARSAYILAN_REPO);
   icerik().innerHTML = '<div class="bos">Yükleniyor…</div>';
   try {
@@ -456,6 +512,7 @@ async function baslat() {
     return;
   }
   if (!durum.hesaplar.length) durum.sayfa = 'hesaplar';
+  await girisDonusu();
   ciz();
 }
 

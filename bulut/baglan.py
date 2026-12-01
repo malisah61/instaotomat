@@ -1,0 +1,79 @@
+"""'Instagram ile bağlan': Meta girişinden dönen kodu token'a çevirir ve GitHub secret'ı (IG_<AD>) olarak yazar.
+
+Secret yazmak için GH_PAT secret'ı (repo yetkili GitHub token'ı) gerekir; token repoya hiç yazılmaz.
+
+python3 bulut/baglan.py --hesap AD --kod KOD
+Kod tek kullanımlıktır ve birkaç dakikada geçersizleşir; çevirmek için uygulama sırrı gerekir.
+"""
+import argparse
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from instagram import Instagram, IgHata
+from jeton import secret_yaz
+import os
+
+from ortak import VERI, ayar, hesap_kaydet, hesaplar, oku, ozet_yaz, simdi, sir_adi, sirlar, yaz
+
+
+def meta_uygulama():
+    deger = sirlar().get("META_UYGULAMA", "").strip()
+    if "|" not in deger:
+        return "", ""
+    uid, sir = deger.split("|", 1)
+    return uid.strip(), sir.strip()
+
+
+def kodu_cevir(kod, uid, sir, yonlendirme, surum):
+    q = urllib.parse.urlencode({"client_id": uid, "client_secret": sir, "redirect_uri": yonlendirme, "code": kod})
+    try:
+        with urllib.request.urlopen(f"https://graph.facebook.com/{surum}/oauth/access_token?{q}", timeout=60) as r:
+            return json.load(r)["access_token"]
+    except urllib.error.HTTPError as e:
+        metin = e.read().decode("utf-8", "replace")
+        raise SystemExit(f"Kod token'a çevrilemedi (HTTP {e.code}): {metin[:400]}\n"
+                         "Kodun süresi dolmuş olabilir — uygulamada tekrar 'Instagram ile bağlan'a bas.") from None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--hesap", required=True)
+    ap.add_argument("--kod", required=True)
+    a = ap.parse_args()
+    liste = hesaplar(a.hesap)
+    if not liste:
+        raise SystemExit(f"'{a.hesap}' adlı hesap yok")
+    hesap = liste[0]
+    pat = sirlar().get("GH_PAT", "")
+    if not pat:
+        raise SystemExit("GH_PAT secret'ı yok — uygulamaya girerken kullandığın GitHub token'ını bu adla ekle.")
+    uid, sir = meta_uygulama()
+    if not sir:
+        raise SystemExit("META_UYGULAMA secret'ı yok — Meta'daki App Token'ı (id|sır) bu adla ekle.")
+    ay = ayar()
+    tok = kodu_cevir(a.kod.strip(), uid, sir, ay["site_url"].rstrip("/") + "/", ay["ig_surum"])
+
+    ig = Instagram(tok, ay["ig_surum"], giris="unified")
+    try:
+        ben = ig.ben()
+    except IgHata as e:
+        raise SystemExit(f"Token alındı ama Instagram hesabı görünmüyor: {e}") from None
+    hedef = (hesap.get("kullanici") or "").lstrip("@").lower()
+    secilen = next((h for h in ben.get("hepsi", [ben]) if (h.get("username") or "").lower() == hedef), ben)
+    hesap["ig_id"] = secilen["id"]
+    if secilen.get("username"):
+        hesap["kullanici"] = "@" + secilen["username"]
+    hesap.pop("giris", None)
+    secret_yaz(sir_adi(hesap["ad"]), tok, pat, os.environ.get("GITHUB_REPOSITORY", "malisah61/instaotomat"))
+    hesap_kaydet(hesap)
+
+    durum = oku(VERI / "token_durumu.json", {}) or {}
+    durum[hesap["ad"]] = {"durum": "tamam", "not": "Instagram ile bağlandı (süresiz)", "zaman": simdi().isoformat()}
+    yaz(VERI / "token_durumu.json", durum)
+    ozet_yaz(f"**{hesap['ad']}** bağlandı: {hesap['kullanici']} ({hesap['ig_id']})")
+
+
+if __name__ == "__main__":
+    main()

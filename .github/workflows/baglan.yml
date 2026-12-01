@@ -1,0 +1,42 @@
+name: Instagram bağla
+
+# Uygulamadaki "Instagram ile bağlan" düğmesi: Meta girişinden dönen tek kullanımlık kodu token'a çevirir,
+# token'ı IG_<AD> GitHub secret'ı olarak yazar (GH_PAT ile). Token repoya yazılmaz.
+run-name: "Bağla ${{ inputs.hesap }}"
+on:
+  workflow_dispatch:
+    inputs:
+      hesap:
+        description: 'Hesap adı'
+        required: true
+      kod:
+        description: 'Meta girişinden dönen kod'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: baglan
+  cancel-in-progress: false
+
+jobs:
+  baglan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pynacl
+      - name: Bağla
+        env:
+          SIRLAR: ${{ toJSON(secrets) }}
+          IN_HESAP: ${{ inputs.hesap }}
+          IN_KOD: ${{ inputs.kod }}
+        run: python3 bulut/baglan.py --hesap "$IN_HESAP" --kod "$IN_KOD"
+      - name: Kaydet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash bulut/kaydet.sh "Instagram bağlandı: ${{ inputs.hesap }}"

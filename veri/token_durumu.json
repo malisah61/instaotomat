@@ -1,0 +1,7 @@
+{
+  "kitaptabiryol": {
+    "durum": "hata",
+    "hata": "Kod token'a çevrilemedi (HTTP 400): {\"error\":{\"message\":\"Error validating client secret.\",\"type\":\"OAuthException\",\"code\":1,\"fbtrace_id\":\"Ab0Ls-8xY_7Cr3qW8YQ5hGb\"}}\nKodun süresi dolmuş olabilir — uygulamada tekrar 'Instagram ile bağlan'a bas.",
+    "zaman": "2026-12-01T22:00:03.413891+03:00"
+  }
+}

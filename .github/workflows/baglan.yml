@@ -37,6 +37,7 @@ jobs:
           IN_KOD: ${{ inputs.kod }}
         run: python3 bulut/baglan.py --hesap "$IN_HESAP" --kod "$IN_KOD"
       - name: Kaydet
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash bulut/kaydet.sh "Instagram bağlandı"

@@ -78,4 +78,15 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    try:
+        main()
+    except SystemExit as e:
+        if e.code not in (None, 0):  # hatayı uygulamada göstermek için kaydet (token içermez)
+            hesap = next((sys.argv[i + 1] for i, x in enumerate(sys.argv[:-1]) if x == "--hesap"), "")
+            if hesap:
+                d = oku(VERI / "token_durumu.json", {}) or {}
+                d[hesap] = {"durum": "hata", "hata": str(e.code)[:400], "zaman": simdi().isoformat()}
+                yaz(VERI / "token_durumu.json", d)
+            ozet_yaz(f"HATA: {e.code}")
+        raise

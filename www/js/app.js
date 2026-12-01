@@ -417,7 +417,13 @@ function girisEkrani(hata = '') {
     const repo = $('#g-repo').value.trim();
     if (!token) throw new Error('Token boş');
     const gh = new GitHub(token, repo);
-    await gh.istek('');
+    try {
+      await gh.istek('');
+    } catch (e) {
+      if (e.durum === 404) throw new Error(`Token "${repo}" reposunu göremiyor. Token oluştururken Repository access kısmında instaotomat'ı seçtiğinden emin ol.`);
+      if (e.durum === 401) throw new Error('Token geçersiz — tamamını kopyaladığından emin ol.');
+      throw e;
+    }
     localStorage.setItem('gh_token', token);
     localStorage.setItem('gh_repo', repo);
     await baslat();

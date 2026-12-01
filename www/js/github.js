@@ -8,7 +8,8 @@ export class GitHub {
   }
 
   async istek(yol, secenek = {}) {
-    const r = await fetch(`${API}/repos/${this.repo}/${yol}`, {
+    // Sonda "/" olursa GitHub 404 veriyor (repo bilgisi için yol boş)
+    const r = await fetch(`${API}/repos/${this.repo}${yol ? '/' + yol : ''}`, {
       ...secenek,
       headers: {
         Authorization: `Bearer ${this.token}`,

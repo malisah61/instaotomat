@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ortak import KOK, ozet_yaz
+from ortak import KOK, VERI, ozet_yaz, simdi, yaz
 
 KLASOR = KOK / "istekler"
 BULUT = Path(__file__).resolve().parent
@@ -44,7 +44,13 @@ def main():
             ozet_yaz(f"Bilinmeyen istek: {p.name}")
             continue
         ozet_yaz(f"### {d['is']}")
-        if subprocess.run(k, cwd=KOK).returncode != 0:
+        r = subprocess.run(k, cwd=KOK, capture_output=True, text=True)
+        print(r.stdout, end="", flush=True)
+        print(r.stderr, end="", file=sys.stderr, flush=True)
+        son = {"is": d["is"], "zaman": simdi().isoformat(), "basarili": r.returncode == 0,
+               "cikti": (r.stdout + r.stderr)[-1500:]}
+        yaz(VERI / "son_is.json", son)  # uygulama Üret sayfasında gösterir (token/sır içermez)
+        if r.returncode != 0:
             hata += 1
     sys.exit(1 if hata else 0)
 

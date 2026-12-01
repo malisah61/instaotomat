@@ -219,6 +219,7 @@ function uret() {
       <p class="not">Yapay zekâ fikirleri ve metinleri yazar, görseller Sprite Atölye'de çizilir, Reels videosu otomatik kurgulanır.
       Gönderi başına 2-6 dakika sürer. Bitince Taslaklar'a düşer. Her gece 03:00'te boş saatler için kendiliğinden de üretir.</p>
     </div>
+    <h2>Son iş sonucu</h2><div id="son-is" class="kart"><p class="not">Yükleniyor…</p></div>
     <h2>Son bulut işleri</h2><div id="isler" class="kart"><p class="not">Yükleniyor…</p></div>`;
   $('#u-basla').onclick = (e) => is(e.target, async () => {
     await durum.gh.isIste('uret', {
@@ -233,6 +234,12 @@ function uret() {
 async function isleriGoster() {
   const kutu = $('#isler');
   if (!kutu) return;
+  durum.gh.jsonOku('veri/son_is.json').then(({ veri: d }) => {
+    const k = $('#son-is');
+    if (!k) return;
+    k.innerHTML = d ? `<div class="ust"><span>${d.basarili ? '✅' : '❌'} ${kacis(d.is)}</span><span class="kucuk">${zamanYaz(d.zaman)}</span></div>
+      <pre style="white-space:pre-wrap;font-size:12px;margin:0;max-height:260px;overflow:auto">${kacis(d.cikti || '')}</pre>` : '<p class="not">Henüz yok.</p>';
+  }).catch(() => {});
   try {
     const isler = await durum.gh.sonCalismalar(10);
     const ikon = (r) => (r.status !== 'completed' ? '⏳' : r.conclusion === 'success' ? '✅' : '❌');

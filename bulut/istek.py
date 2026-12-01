@@ -1,7 +1,7 @@
 """Uygulamanın yazdığı istek dosyalarını (istekler/*.json) sırayla işler.
 
 Uygulama işleri workflow_dispatch ile başlatınca GitHub her çalıştırmayı onay bekletiyordu; bunun yerine
-istek dosyası push'lanır, istek.yml push ile onaysız çalışır. Dosya: {"is": "uret|paylas|yorum|baglan", "girdiler": {...}}
+istek dosyası push'lanır, istek.yml push ile onaysız çalışır. Dosya: {"is": "uret|paylas|yorum|baglan|arastir", "girdiler": {...}}
 """
 import json
 import subprocess
@@ -23,6 +23,8 @@ def komut(is_, g):
         return py + [str(BULUT / "paylas.py"), "--id", g.get("id", "")]
     if is_ == "yorum":
         return py + [str(BULUT / "yorum.py")]
+    if is_ == "arastir":
+        return py + [str(BULUT / "arastir.py"), "--hesap", g.get("hesap", "")]
     if is_ == "baglan":
         return py + [str(BULUT / "baglan.py"), "--hesap", g.get("hesap", ""), "--kod", g.get("kod", "")]
     return None

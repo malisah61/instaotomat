@@ -164,6 +164,42 @@ class YorumTest(GeciciVeri):
         self.assertTrue(any(u.endswith("y1/replies") for _, u, _ in ig.cagrilar))
 
 
+
+class ArastirTest(GeciciVeri):
+    def test_strateji_ve_istem(self):
+        import arastir
+        arastir.KLASOR = ortak.VERI / "strateji"
+        arastir.gundem = lambda adet=20: ["Kandil gecesi", "Maç sonucu"]
+
+        class Ig(SahteIg):
+            def __call__(self, yontem, url, govde):
+                if "/media?" in url and "like_count" in url:
+                    return {"data": [{"id": "1", "caption": "Sabır", "media_type": "IMAGE", "like_count": 50, "comments_count": 4},
+                                     {"id": "2", "caption": "Sevgi", "media_type": "VIDEO", "like_count": 300, "comments_count": 20}]}
+                if "ig_hashtag_search" in url:
+                    return {"data": [{"id": "h1"}]}
+                if "top_media" in url:
+                    return {"data": [{"caption": "Popüler söz", "media_type": "CAROUSEL_ALBUM", "like_count": 9000}]}
+                return super().__call__(yontem, url, govde)
+        from instagram import Instagram
+        ig = Instagram("t", istek=Ig())
+        istemler = []
+
+        class L:
+            def json_sor(self, sistem, istem, *_a):
+                istemler.append(istem)
+                return {"ozet": "Reels öne çıkıyor", "temalar": ["sevgi"], "etiketler": {"genis": ["#sevgi"]}}
+        k = arastir.strateji(L(), ortak.hesaplar()[0], ig=ig)
+        self.assertIn("beğeni 300", istemler[0].split("EN İYİLER:")[1].splitlines()[1])
+        self.assertIn("Popüler söz", istemler[0])
+        self.assertIn("Kandil gecesi", istemler[0])
+        metin = arastir.istem_metni(k)
+        self.assertIn("Reels öne çıkıyor", metin)
+        self.assertIn("#sevgi", metin)
+        arastir.strateji(L(), ortak.hesaplar()[0], ig=ig)  # 20 saat içinde yeniden araştırmaz
+        self.assertEqual(len(istemler), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
 

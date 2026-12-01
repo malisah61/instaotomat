@@ -219,8 +219,12 @@ function uret() {
       <p class="not">Yapay zekâ fikirleri ve metinleri yazar, görseller Sprite Atölye'de çizilir, Reels videosu otomatik kurgulanır.
       Gönderi başına 2-6 dakika sürer. Bitince Taslaklar'a düşer. Her gece 03:00'te boş saatler için kendiliğinden de üretir.</p>
     </div>
+    <h2>İçerik stratejisi</h2>
+    <div id="strateji" class="kart"><p class="not">Yükleniyor…</p></div>
     <h2>Son iş sonucu</h2><div id="son-is" class="kart"><p class="not">Yükleniyor…</p></div>
     <h2>Son bulut işleri</h2><div id="isler" class="kart"><p class="not">Yükleniyor…</p></div>`;
+  $('#u-hesap').onchange = stratejiGoster;
+  stratejiGoster();
   $('#u-basla').onclick = (e) => is(e.target, async () => {
     await durum.gh.isIste('uret', {
       hesap: $('#u-hesap').value, tur: $('#u-tur').value, adet: $('#u-adet').value, konu: $('#u-konu').value.trim(),
@@ -229,6 +233,29 @@ function uret() {
     setTimeout(isleriGoster, 3000);
   });
   isleriGoster();
+}
+
+async function stratejiGoster() {
+  const kutu = $('#strateji');
+  if (!kutu) return;
+  const ad = $('#u-hesap').value || durum.hesaplar[0]?.ad;
+  if (!ad) return (kutu.innerHTML = '<p class="not">Hesap yok.</p>');
+  const { veri } = await durum.gh.jsonOku(`veri/strateji/${ad}.json`).catch(() => ({ veri: null }));
+  const st = veri?.strateji || {};
+  const liste = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => `<li>${kacis(typeof x === 'string' ? x : JSON.stringify(x))}</li>`).join('');
+  const et = st.etiketler && typeof st.etiketler === 'object' ? Object.values(st.etiketler).flat().join(' ') : '';
+  kutu.innerHTML = `<div class="ust"><b style="color:var(--yazi)">${kacis(hesapAdi(ad))}</b>
+      <span class="kucuk">${veri ? zamanYaz(veri.zaman) : 'henüz araştırılmadı'}</span></div>
+    ${veri ? `<p class="not">${kacis(st.ozet || '')}</p>
+      ${st.temalar ? `<b class="kucuk">En iyi temalar</b><ul class="not">${liste(st.temalar)}</ul>` : ''}
+      ${st.kancalar ? `<b class="kucuk">Açılış kalıpları</b><ul class="not">${liste(st.kancalar)}</ul>` : ''}
+      ${st.ozel_gunler?.length ? `<b class="kucuk">Yaklaşan özel günler</b><ul class="not">${liste(st.ozel_gunler)}</ul>` : ''}
+      ${et ? `<p class="kucuk">${kacis(et)}</p>` : ''}` : '<p class="not">Her üretimden önce otomatik araştırılır: hesabının en çok etkileşim alan gönderileri, ilgili hashtag\'lerde popüler içerikler ve Türkiye gündemi.</p>'}
+    <div class="satir"><button class="d" id="s-yenile">Şimdi araştır</button></div>`;
+  $('#s-yenile').onclick = (e) => is(e.target, async () => {
+    await durum.gh.isIste('arastir', { hesap: ad });
+    bildir('Araştırma başladı, 1-2 dakika sonra yenile.');
+  });
 }
 
 async function isleriGoster() {
@@ -312,6 +339,7 @@ function hesapFormu(h = {}) {
     <div class="gunler">${GUNLER.map((g, i) => `<label><input type="checkbox" value="${i}" ${gunler.includes(i) ? 'checked' : ''}>${g}</label>`).join('')}</div>
     <label>Reels oranı: <b id="h-oran-yaz">${Math.round((h.reels_orani ?? 0.3) * 100)}%</b></label>
     <input id="h-oran" type="range" min="0" max="100" step="10" value="${Math.round((h.reels_orani ?? 0.3) * 100)}">
+    <div class="onay"><input type="checkbox" id="h-insan" ${h.insan_yok === false ? '' : 'checked'}><label for="h-insan" style="margin:0">Görsellerde insan yüzü olmasın (önerilir)</label></div>
     <div class="onay"><input type="checkbox" id="h-oto-p" ${h.otomatik_paylas ? 'checked' : ''}><label for="h-oto-p" style="margin:0">Taslakları onay beklemeden paylaş</label></div>
     <div class="onay"><input type="checkbox" id="h-oto-c" ${h.otomatik_cevap ? 'checked' : ''}><label for="h-oto-c" style="margin:0">Yorumlara onay beklemeden cevap ver</label></div>
     <div class="satir"><button class="d ana" id="h-kaydet">Kaydet</button>${h.ad ? '<button class="d kotu" id="h-sil">Sil</button>' : ''}<button class="d" id="h-vazgec">Vazgeç</button></div>
@@ -423,6 +451,7 @@ async function hesapKaydet(eski) {
     gunler: [...document.querySelectorAll('.gunler input:checked')].map((i) => Number(i.value)),
     reels_orani: Number($('#h-oran').value) / 100,
     otomatik_paylas: $('#h-oto-p').checked, otomatik_cevap: $('#h-oto-c').checked,
+    insan_yok: $('#h-insan').checked,
   };
   if (!hesap.konu) throw new Error('Hesabın ne hakkında olduğunu yaz — içerik buna göre üretilir');
   const d = await durum.gh.guncelle('veri/hesaplar.json', (v) => {

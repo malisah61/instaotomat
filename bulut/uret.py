@@ -11,8 +11,11 @@ from medya import gonderi_gorseli, reels_videosu
 from motor import Motor
 from ortak import (MEDYA, bos_saatler, gonderi_kaydet, gonderiler, hesaplar, ozet_yaz, simdi, yeni_id)
 
-SISTEM = """Sen deneyimli bir Türk sosyal medya içerik üreticisisin. Instagram için özgün, akıcı, doğal Türkçe yazarsın.
-Klişe ve yapay ifadelerden kaçınırsın; emoji ölçülü kullanırsın. Sadece istenen JSON'u verirsin, başka hiçbir şey yazmazsın."""
+SISTEM = """Sen Türkiye'de milyonlarca etkileşim almış içerikler üretmiş bir Instagram içerik direktörüsün.
+Yazarken: ilk satır kaydırmayı durduran bir kanca olur; metin akıcı, samimi, doğal Türkçedir; kaydetme ve paylaşma
+isteği uyandırır; sonda yorum yazdıracak bir soru ya da çağrı vardır. Klişe, yapay ve abartılı ifadelerden kaçınırsın;
+emoji ölçülü kullanırsın. Görsel tarifi yazarken Stable Diffusion XL için profesyonel istem (prompt) yazarsın.
+Sadece istenen JSON'u verirsin, başka hiçbir şey yazmazsın."""
 
 ISTEM = """Hesap: {kullanici}
 Hesabın konusu: {konu}
@@ -20,7 +23,11 @@ Hedef kitle: {hedef}
 Ses tonu: {ton}
 Görsel tarzı: {stil_aciklama}
 {ozel_konu}
-Son paylaşılan/planlanan fikirler (bunları TEKRARLAMA):
+
+GÜNCEL ARAŞTIRMA VE STRATEJİ (buna göre üret):
+{strateji}
+
+Son paylaşılan/planlanan fikirler (bunları TEKRARLAMA, açıyı da değiştir):
 {onceki}
 
 {adet} yeni gönderi planla. Türler sırasıyla: {turler}
@@ -28,13 +35,20 @@ Son paylaşılan/planlanan fikirler (bunları TEKRARLAMA):
 Her gönderi için şu alanlar:
 - "tur": verilen tür ("gorsel", "carousel" ya da "reels")
 - "fikir": tek cümlelik özet (Türkçe)
-- "metin": Instagram açıklaması (Türkçe, 2-5 kısa paragraf, sonunda bir soru ya da çağrı; etiketleri buraya YAZMA)
-- "etiketler": 8-15 ilgili hashtag, # işaretiyle, Türkçe ağırlıklı
-- "ekran_yazisi": görselin üstüne yazılacak en fazla 8 kelimelik çarpıcı Türkçe başlık (gerekmiyorsa "")
-- "sahneler": görsel tarifleri listesi. gorsel: 1 sahne, carousel: 3-5 sahne, reels: 3-5 sahne.
-  Her sahne: {{"tarif": "İNGİLİZCE ayrıntılı görsel tarifi (konu, ortam, ışık, kompozisyon, renkler; görselde yazı OLMASIN)", "yazi": "o sahnenin üstüne yazılacak en fazla 7 kelimelik Türkçe yazı (carousel ve reels için)"}}
+- "metin": Instagram açıklaması (Türkçe). İlk satır güçlü kanca; 2-5 kısa paragraf; boş satırlarla okunaklı;
+  sonda yorum çağrısı ya da soru; uygunsa "kaydet / paylaş" çağrısı. Etiketleri buraya YAZMA.
+- "etiketler": 10-15 hashtag: 3 geniş + 5-6 orta + 5-6 niş (strateji havuzundan ve konudan), # ile
+- "ekran_yazisi": görselin üstüne en fazla 8 kelimelik çarpıcı Türkçe başlık (alıntı/söz ise kısa hali; gerekmiyorsa "")
+- "sahneler": gorsel: 1, carousel: 3-5, reels: 3-5 sahne. Reels'te 1. sahnenin yazısı merak uyandıran kanca olsun.
+  Her sahne: {{"tarif": "İNGİLİZCE SDXL istemi", "yazi": "en fazla 7 kelimelik Türkçe ekran yazısı (carousel ve reels için)"}}
+  SDXL istemi kuralları: virgülle ayrılmış, ayrıntılı: ana konu, ortam, ışık (golden hour, soft window light vb.),
+  kompozisyon (rule of thirds, close-up, wide shot), renk paleti, atmosfer, kamera/lens ya da sanat tarzı, kalite
+  kelimeleri (highly detailed, sharp focus). Görselde yazı/harf OLMASIN. {insan_kurali}
 
 Cevap biçimi: {{"gonderiler": [ ... ]}}"""
+
+INSAN_YOK = ("İNSAN YÜZÜ VE TANINABİLİR KİŞİ OLMASIN: manzara, doğa, nesneler, mekânlar, eller, arkadan siluet "
+             "(yüz görünmeden) kullan; gerçek kişilere benzeyen hiçbir şey çizme.")
 
 STIL = {
     "other": "gerçekçi, profesyonel fotoğraf gibi",
@@ -64,7 +78,7 @@ def tur_listesi(hesap, adet, tur):
     return out
 
 
-def planla(llm, hesap, turler, konu=""):
+def planla(llm, hesap, turler, konu="", strateji_metni=""):
     onceki = [g.get("fikir", "") for g in gonderiler(hesap["ad"])][-20:]
     stil = hesap.get("stil", "other")
     istem = ISTEM.format(
@@ -73,7 +87,9 @@ def planla(llm, hesap, turler, konu=""):
         stil_aciklama=STIL.get(stil, stil),
         ozel_konu=f"Bu seferki özel konu/kampanya: {konu}" if konu else "",
         onceki="\n".join(f"- {f}" for f in onceki if f) or "(yok)",
-        adet=len(turler), turler=", ".join(turler))
+        adet=len(turler), turler=", ".join(turler),
+        strateji=strateji_metni or "(araştırma verisi yok — sektör bilgini kullan)",
+        insan_kurali=INSAN_YOK if hesap.get("insan_yok", True) else "")
     d = llm.json_sor(SISTEM, istem)
     liste = d.get("gonderiler", d) if isinstance(d, dict) else d
     if not isinstance(liste, list) or not liste:
@@ -107,7 +123,7 @@ def uret_bir(motor, hesap, plan, zaman):
     if tur == "reels":
         kareler = []
         for i, s in enumerate(sahneler):
-            png = motor.ciz(s["tarif"] + ek, 704, 1216, stil, seed + i)
+            png = motor.ciz(s["tarif"] + ek, 704, 1216, stil, seed + i, insan_yok=hesap.get("insan_yok", True))
             kareler.append((png, s.get("yazi", "")))
         video = reels_videosu(kareler, klasor / "reels.mp4")
         kapak = gonderi_gorseli(kareler[0][0], plan.get("ekran_yazisi", ""), (1080, 1920))
@@ -116,7 +132,7 @@ def uret_bir(motor, hesap, plan, zaman):
         g["gorseller"] = [f"medya/{gid}/kapak.jpg"]
     else:
         for i, s in enumerate(sahneler):
-            png = motor.ciz(s["tarif"] + ek, 896, 1152, stil, seed + i)
+            png = motor.ciz(s["tarif"] + ek, 896, 1152, stil, seed + i, insan_yok=hesap.get("insan_yok", True))
             yazi = plan.get("ekran_yazisi", "") if (tur == "gorsel" or i == 0) else s.get("yazi", "")
             (klasor / f"{i + 1}.jpg").write_bytes(gonderi_gorseli(png, yazi))
             g["gorseller"].append(f"medya/{gid}/{i + 1}.jpg")
@@ -143,7 +159,14 @@ def main():
         if adet <= 0:
             ozet_yaz(f"**{h['ad']}**: önümüzdeki günler zaten dolu.")
             continue
-        planlar = planla(llm, h, tur_listesi(h, adet, a.tur), a.konu)
+        try:
+            from arastir import istem_metni, strateji
+            strateji_metni = istem_metni(strateji(llm, h))
+            ozet_yaz(f"**{h['ad']}** stratejisi güncel.")
+        except (Exception, SystemExit) as e:  # noqa — araştırma olmadan da üret
+            strateji_metni = ""
+            ozet_yaz(f"**{h['ad']}** araştırma atlandı: {str(e)[:200]}")
+        planlar = planla(llm, h, tur_listesi(h, adet, a.tur), a.konu, strateji_metni)
         for i, plan in enumerate(planlar):
             zaman = saatler[i] if i < len(saatler) else None
             try:

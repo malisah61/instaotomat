@@ -14,6 +14,9 @@ NEGATIF = ("text, letters, words, watermark, logo, signature, caption, blurry, l
            "extra fingers, cropped, frame, border, collage, split screen")
 
 
+INSAN_NEGATIF = "face, human face, portrait, person, people, man, woman, celebrity, politician, crowd"
+
+
 def _istek(url, veri, anahtar, zaman):
     h = {"X-Sprite-Key": anahtar}
     if veri is not None:
@@ -34,9 +37,10 @@ class Motor:
         if not self.anahtar:
             raise SystemExit("SPRITE_KEY tanımlı değil — uygulamada Ayarlar > Sprite Atölye anahtarını gir.")
 
-    def ciz(self, tarif, genislik, yukseklik, stil="other", seed=0, sure=1500):
-        """Tek görsel üretir, PNG baytları döner."""
-        govde = {"prompt": tarif, "negative": NEGATIF, "seed": seed, "n": 1,
+    def ciz(self, tarif, genislik, yukseklik, stil="other", seed=0, sure=1500, insan_yok=False):
+        """Tek görsel üretir, PNG baytları döner. insan_yok: yüz/kişi çizilmesin (gerçek kişiye benzemesin)."""
+        negatif = NEGATIF + (", " + INSAN_NEGATIF if insan_yok else "")
+        govde = {"prompt": tarif, "negative": negatif, "seed": seed, "n": 1,
                  "width": _hizala(genislik), "height": _hizala(yukseklik),
                  "style": "other", "auto": False, "transparent": False, "dersler": False, "hires": True}
         if stil in ("cartoon", "dark", "chibi"):

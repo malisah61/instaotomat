@@ -55,6 +55,7 @@ class LlmTest(unittest.TestCase):
         self.assertEqual(llm.json_ayikla('<think>x</think>Tamam:\n```json\n{"a": 1}\n```'), {"a": 1})
         self.assertEqual(llm.json_ayikla('cevap [1, 2] bitti'), [1, 2])
         self.assertEqual(llm.model_sec(["text-embed", "llama-3", "deepseek-v4"]), "deepseek-v4")
+        self.assertEqual(llm.model_sec(["deepseek-ocr-2", "dots-ocr", "glm-5.3", "deepseek-v4.1-flash"]), "deepseek-v4.1-flash")
 
 
 def png(renk=(90, 120, 200)):

@@ -41,8 +41,11 @@ Bunları analiz et ve önümüzdeki günlerin içerik stratejisini çıkar. JSON
 - "temalar": en çok etkileşim beklenen 5-8 içerik teması (kısa)
 - "kancalar": ilk saniyede/ilk satırda dikkat çeken 5 açılış cümlesi kalıbı
 - "formatlar": hangi format (Reels/carousel/tek görsel) hangi temada daha iyi, kısaca
-- "etiketler": {{"genis": [3-4 büyük etiket], "orta": [5-6 orta], "nis": [5-6 niş]}}
-- "ozel_gunler": önümüzdeki 14 gündeki konuyla ilgili özel gün/kandil/bayram ve fikir (yoksa [])
+- "etiketler": {{"genis": [3-4 büyük etiket], "orta": [5-6 orta], "nis": [5-6 niş]}} — Türkiye'de gerçekten
+  kullanılan, doğal yazılmış etiketler (uydurma bileşik kelimeler değil)
+- "ozel_gunler": önümüzdeki 14 gündeki, hesabın konusuna ve kitlesine UYGUN özel günler ve içerik fikri (yoksa []).
+  UYDURMA: yalnızca tarihinden emin olduğun, Türkiye'de bilinen günleri yaz. Hicri takvime bağlı günlerde
+  (kandiller, bayramlar) tarihten emin değilsen "(tarihi Diyanet takviminden doğrula)" ekle.
 - "gorsel_yonu": görsellerde hangi atmosfer/renk/sahnelerin bu kitlede iyi çalıştığı (insan yüzü olmadan)
 - "kacin": kaçınılacak 3 şey"""
 

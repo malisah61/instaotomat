@@ -6,7 +6,9 @@ import urllib.request
 
 from ortak import ayar, sirlar
 
-ONCELIK = [r"deepseek", r"glm", r"qwen", r"kimi", r"llama", r"gpt", r"gemini"]
+ONCELIK = [r"deepseek-v\d", r"glm", r"qwen3|qwen-3", r"kimi", r"deepseek", r"qwen", r"llama", r"gpt", r"gemini"]
+# Sohbet için uygun olmayan modeller (OCR, görsel, ses, gömme…) hiç denenmez
+SOHBET_DISI = r"embed|whisper|tts|rerank|guard|vision|image|audio|ocr|-vl\b|vl-|coder|math"
 
 
 def _istek(url, anahtar, govde=None, zaman=300):
@@ -20,7 +22,7 @@ def _istek(url, anahtar, govde=None, zaman=300):
 
 
 def model_sec(modeller):
-    adaylar = [m for m in modeller if not re.search(r"embed|whisper|tts|rerank|guard|vision|image|audio", m, re.I)]
+    adaylar = [m for m in modeller if not re.search(SOHBET_DISI, m, re.I)]
     adaylar = adaylar or modeller
 
     def puan(m):
@@ -74,7 +76,7 @@ class Llm:
         liste = self._modeller()
         secili = model_sec(liste)
         sirali = ([secili] if secili else []) + [m for m in sorted(liste, key=lambda m: m != secili)
-                                                  if m != secili and not re.search(r"embed|whisper|tts|rerank|guard|vision|image|audio", m, re.I)]
+                                                  if m != secili and not re.search(SOHBET_DISI, m, re.I)]
         return (sirali or ["deepseek-v4.1-flash"])[:4]
 
     def sor(self, sistem, kullanici, sicaklik=0.8):

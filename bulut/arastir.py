@@ -5,17 +5,23 @@ Kaynaklar (hangisi erişilebilirse; biri olmazsa diğerleriyle devam):
 2. Hashtag araştırması — konuyla ilgili etiketlerde en popüler gönderiler (ig_hashtag_search + top_media;
    Meta bu özelliği her uygulamaya açmıyor, izin yoksa atlanır).
 3. Türkiye gündemi — Google Trends günlük trend başlıkları (herkese açık RSS).
-4. Takvim — bugünün tarihi; model yaklaşan özel günleri (Kandil, Anneler Günü vb.) değerlendirir.
+4. Google ve YouTube aramaları — konudaki anahtar kelimeler için insanların gerçekte ne aradığı (otomatik tamamlama).
+5. YouTube popüler videolar — son 30 günde Türkiye'de konuyla ilgili en çok izlenenler (YOUTUBE_ANAHTAR varsa).
+6. Benzer/ilham hesaplar — Instagram'da konudaki popüler hesapların en çok beğeni alan gönderileri
+   (resmi business_discovery; hesap ayarındaki "ilham hesapları" ya da modelin önerip API ile doğrulananlar).
+7. Takvim — bugünün tarihi; model yaklaşan özel günleri değerlendirir.
 
 Sonuç: veri/strateji/<hesap>.json — {zaman, ozet, kaynaklar}. Günde bir kez yenilenir.
 """
 import datetime as dt
+import json
 import re
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
 from instagram import IgHata
-from ortak import VERI, oku, simdi, token, yaz, zaman_oku
+from ortak import VERI, oku, simdi, sirlar, token, yaz, zaman_oku
 
 KLASOR = VERI / "strateji"
 
@@ -36,6 +42,15 @@ B) İlgili hashtag'lerde şu an popüler gönderiler:
 C) Türkiye gündemi (Google Trends — yalnızca hesabın konusuyla doğal bağ kurulabilenleri kullan, zorlama):
 {gundem}
 
+D) İnsanların Google'da ve YouTube'da bu konuda gerçekte aradıkları (otomatik tamamlama):
+{aramalar}
+
+E) YouTube'da son 30 günde Türkiye'de konuyla ilgili en çok izlenen videolar:
+{youtube}
+
+F) Instagram'da bu konudaki popüler hesapların en çok beğeni alan gönderileri:
+{rakipler}
+
 Bunları analiz et ve önümüzdeki günlerin içerik stratejisini çıkar. JSON alanları:
 - "ozet": 3-5 cümle, ne işe yarıyor ne yaramıyor
 - "temalar": en çok etkileşim beklenen 5-8 içerik teması (kısa)
@@ -47,7 +62,16 @@ Bunları analiz et ve önümüzdeki günlerin içerik stratejisini çıkar. JSON
   UYDURMA: yalnızca tarihinden emin olduğun, Türkiye'de bilinen günleri yaz. Hicri takvime bağlı günlerde
   (kandiller, bayramlar) tarihten emin değilsen "(tarihi Diyanet takviminden doğrula)" ekle.
 - "gorsel_yonu": görsellerde hangi atmosfer/renk/sahnelerin bu kitlede iyi çalıştığı (insan yüzü olmadan)
-- "kacin": kaçınılacak 3 şey"""
+- "kacin": kaçınılacak 3 şey
+- "trend_fikirler": D, E ve F'deki GERÇEK verilere dayanan 5 somut içerik fikri (hangi veriden çıktığını yaz)"""
+
+HAZIRLIK = """Instagram hesabı: {kullanici}
+Konu: {konu}
+
+1) Bu konuda Türkiye'de insanların Google/YouTube'da arayacağı 6 kısa Türkçe anahtar kelime ver (1-3 kelime).
+2) Türkiye'de bu konuda içerik üreten, bildiğin, gerçekten var olan 6 popüler Instagram hesabının kullanıcı adını ver
+   (emin değilsen yazma; sonradan API ile doğrulanacak).
+Cevap: {{"kelimeler": [...], "hesaplar": [...]}}"""
 
 
 def kendi_performans(ig, ig_id, adet=30):
@@ -103,6 +127,83 @@ def gundem(adet=20):
         return []
 
 
+def _json_al(url, zaman=20):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=zaman) as r:
+        ham = r.read()
+    for kod in ("utf-8", "iso-8859-9"):
+        try:
+            return json.loads(ham.decode(kod))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            continue
+    return None
+
+
+def arama_onerileri(kelimeler):
+    """Google ve YouTube otomatik tamamlama: insanların gerçekte yazdığı aramalar."""
+    satirlar = []
+    for k in kelimeler[:6]:
+        for kaynak, ek in (("Google", ""), ("YouTube", "&ds=yt")):
+            try:
+                d = _json_al("https://suggestqueries.google.com/complete/search?client=firefox&hl=tr&gl=tr&oe=utf-8"
+                             f"&q={urllib.parse.quote(k)}{ek}")
+                oneriler = [o for o in (d[1] if d and len(d) > 1 else []) if o.lower() != k.lower()][:8]
+            except Exception as e:  # noqa
+                print(f"{kaynak} önerisi alınamadı ({k}): {e}", flush=True)
+                continue
+            if oneriler:
+                satirlar.append(f"{kaynak} '{k}': " + " | ".join(oneriler))
+    return "\n".join(satirlar) or "(alınamadı)"
+
+
+def youtube_populer(kelimeler, anahtar):
+    if not anahtar:
+        return "(YOUTUBE_ANAHTAR yok — bu bölüm atlandı)"
+    sonra = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    videolar = {}
+    for k in kelimeler[:3]:
+        q = urllib.parse.urlencode({"part": "snippet", "q": k, "type": "video", "regionCode": "TR",
+                                    "relevanceLanguage": "tr", "order": "viewCount", "publishedAfter": sonra,
+                                    "maxResults": 8, "key": anahtar})
+        try:
+            d = _json_al(f"https://www.googleapis.com/youtube/v3/search?{q}")
+            for v in (d or {}).get("items", []):
+                videolar[v["id"]["videoId"]] = v["snippet"]["title"]
+        except Exception as e:  # noqa
+            return f"(YouTube araması başarısız: {str(e)[:120]})"
+    if not videolar:
+        return "(sonuç yok)"
+    try:
+        q = urllib.parse.urlencode({"part": "statistics", "id": ",".join(list(videolar)[:40]), "key": anahtar})
+        ist = {v["id"]: v["statistics"] for v in (_json_al(f"https://www.googleapis.com/youtube/v3/videos?{q}") or {}).get("items", [])}
+    except Exception:  # noqa
+        ist = {}
+    sirali = sorted(videolar.items(), key=lambda x: -int(ist.get(x[0], {}).get("viewCount", 0)))[:12]
+    return "\n".join(f"{int(ist.get(i, {}).get('viewCount', 0)):,} izlenme: {b}".replace(",", ".") for i, b in sirali)
+
+
+def rakip_analiz(ig, ig_id, kullanicilar):
+    """Resmi business_discovery: başka profesyonel hesapların herkese açık gönderi istatistikleri."""
+    satirlar, dogrulanan = [], []
+    for k in kullanicilar[:6]:
+        k = k.strip().lstrip("@")
+        if not re.fullmatch(r"[A-Za-z0-9._]{1,30}", k):
+            continue
+        alan = (f"business_discovery.username({k}){{username,followers_count,media.limit(25)"
+                "{caption,media_type,like_count,comments_count,timestamp}}")
+        try:
+            bd = ig.get(ig_id, fields=alan).get("business_discovery", {})
+        except IgHata:
+            continue  # hesap yok, kişisel hesap ya da izin yok
+        dogrulanan.append(k)
+        medya = sorted(bd.get("media", {}).get("data", []), key=lambda m: -int(m.get("like_count") or 0))[:3]
+        satirlar.append(f"@{k} ({bd.get('followers_count', '?')} takipçi):")
+        for m in medya:
+            satirlar.append(f"  [{m.get('media_type')}] beğeni {m.get('like_count', '?')}, yorum {m.get('comments_count', '?')}: "
+                            f"{(m.get('caption') or '').replace(chr(10), ' ')[:150]}")
+    return "\n".join(satirlar) or "(doğrulanabilen hesap yok)", dogrulanan
+
+
 def hesap_etiketleri(hesap):
     """Hesabın konusundan ve geçmiş gönderilerden aday hashtag'ler."""
     from ortak import gonderiler
@@ -121,7 +222,15 @@ def strateji(llm, hesap, ig=None, zorla=False):
         z = zaman_oku(eski.get("zaman"))
         if z and simdi() - z < dt.timedelta(hours=20):
             return eski
-    kendi, hashtag_metni = "(Instagram bağlı değil)", "(Instagram bağlı değil)"
+    kendi, hashtag_metni, rakip_metni = "(Instagram bağlı değil)", "(Instagram bağlı değil)", "(Instagram bağlı değil)"
+    try:
+        hz = llm.json_sor("Sadece JSON verirsin.", HAZIRLIK.format(kullanici=hesap.get("kullanici") or hesap["ad"],
+                                                                     konu=hesap.get("konu", "")), 0.3)
+    except (Exception, SystemExit):  # noqa
+        hz = {}
+    kelimeler = [str(k) for k in (hz.get("kelimeler") or [])][:6] or re.findall(r"\w{4,}", hesap.get("konu", ""))[:4]
+    ilham = [h.strip() for h in str(hesap.get("ilham_hesaplar", "")).replace(",", " ").split() if h.strip()]
+    adaylar = ilham + [str(h) for h in (hz.get("hesaplar") or []) if str(h) not in ilham]
     if ig is None and token(hesap):
         from paylas import istemci
         ig = istemci(hesap, token(hesap))
@@ -131,16 +240,22 @@ def strateji(llm, hesap, ig=None, zorla=False):
             hid = ig_id(ig, hesap)
             kendi, _ = kendi_performans(ig, hid)
             hashtag_metni = hashtag_populer(ig, hid, hesap_etiketleri(hesap) or
-                                            [w for w in re.findall(r"\w+", hesap.get("konu", ""))][:3])
+                                            [w.replace(" ", "") for w in kelimeler][:3])
+            rakip_metni, _ = rakip_analiz(ig, hid, adaylar)
         except IgHata as e:
             kendi = f"(alınamadı: {str(e)[:120]})"
     trend = gundem()
+    aramalar = arama_onerileri(kelimeler)
+    youtube = youtube_populer(kelimeler, sirlar().get("YOUTUBE_ANAHTAR", ""))
     d = llm.json_sor(SISTEM, ISTEM.format(
         kullanici=hesap.get("kullanici") or hesap["ad"], konu=hesap.get("konu", ""),
         hedef=hesap.get("hedef") or "genel", tarih=simdi().strftime("%d.%m.%Y %A"),
-        kendi=kendi, hashtag=hashtag_metni, gundem="\n".join(f"- {t}" for t in trend) or "(alınamadı)"), 0.5)
+        kendi=kendi, hashtag=hashtag_metni, gundem="\n".join(f"- {t}" for t in trend) or "(alınamadı)",
+        aramalar=aramalar, youtube=youtube, rakipler=rakip_metni), 0.5)
     kayit = {"zaman": simdi().isoformat(), "strateji": d,
-             "kaynaklar": {"kendi": kendi[:1500], "hashtag": hashtag_metni[:1500], "gundem": trend}}
+             "kaynaklar": {"kendi": kendi[:1500], "hashtag": hashtag_metni[:1500], "gundem": trend,
+                           "aramalar": aramalar[:2000], "youtube": youtube[:1500], "rakipler": rakip_metni[:2000],
+                           "kelimeler": kelimeler}}
     yaz(yol, kayit)
     return kayit
 
@@ -153,7 +268,7 @@ def istem_metni(kayit):
     parca = []
     for anahtar, baslik in (("ozet", "Analiz"), ("temalar", "En iyi temalar"), ("kancalar", "Açılış kalıpları"),
                             ("formatlar", "Format önerisi"), ("ozel_gunler", "Yaklaşan özel günler"),
-                            ("gorsel_yonu", "Görsel yönü"), ("kacin", "Kaçın")):
+                            ("gorsel_yonu", "Görsel yönü"), ("kacin", "Kaçın"), ("trend_fikirler", "Trend fikirler")):
         v = s.get(anahtar)
         if v:
             parca.append(f"{baslik}: {v if isinstance(v, str) else '; '.join(map(str, v))}")

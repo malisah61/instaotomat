@@ -171,6 +171,7 @@ class ArastirTest(GeciciVeri):
         import arastir
         arastir.KLASOR = ortak.VERI / "strateji"
         arastir.gundem = lambda adet=20: ["Kandil gecesi", "Maç sonucu"]
+        arastir.arama_onerileri = lambda k: "Google 'tasavvuf': tasavvuf sözleri | tasavvuf nedir"
 
         class Ig(SahteIg):
             def __call__(self, yontem, url, govde):
@@ -179,21 +180,32 @@ class ArastirTest(GeciciVeri):
                                      {"id": "2", "caption": "Sevgi", "media_type": "VIDEO", "like_count": 300, "comments_count": 20}]}
                 if "ig_hashtag_search" in url:
                     return {"data": [{"id": "h1"}]}
+                if "business_discovery" in url:
+                    if "yokhesap" in url:
+                        raise IgHata("HTTP 400: yok")
+                    return {"business_discovery": {"followers_count": 120000, "media": {"data": [
+                        {"caption": "Rakip gönderisi", "media_type": "VIDEO", "like_count": 45000, "comments_count": 900}]}}}
                 if "top_media" in url:
                     return {"data": [{"caption": "Popüler söz", "media_type": "CAROUSEL_ALBUM", "like_count": 9000}]}
                 return super().__call__(yontem, url, govde)
-        from instagram import Instagram
+        from instagram import IgHata, Instagram
         ig = Instagram("t", istek=Ig())
         istemler = []
 
         class L:
             def json_sor(self, sistem, istem, *_a):
+                if "anahtar kelime" in istem:
+                    return {"kelimeler": ["tasavvuf"], "hesaplar": ["iyihesap", "yokhesap"]}
                 istemler.append(istem)
                 return {"ozet": "Reels öne çıkıyor", "temalar": ["sevgi"], "etiketler": {"genis": ["#sevgi"]}}
         k = arastir.strateji(L(), ortak.hesaplar()[0], ig=ig)
         self.assertIn("beğeni 300", istemler[0].split("EN İYİLER:")[1].splitlines()[1])
         self.assertIn("Popüler söz", istemler[0])
         self.assertIn("Kandil gecesi", istemler[0])
+        self.assertIn("tasavvuf sözleri", istemler[0])
+        self.assertIn("@iyihesap (120000 takipçi)", istemler[0])
+        self.assertNotIn("yokhesap", istemler[0])
+        self.assertIn("YOUTUBE_ANAHTAR yok", istemler[0])
         metin = arastir.istem_metni(k)
         self.assertIn("Reels öne çıkıyor", metin)
         self.assertIn("#sevgi", metin)

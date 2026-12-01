@@ -250,7 +250,14 @@ async function stratejiGoster() {
       ${st.temalar ? `<b class="kucuk">En iyi temalar</b><ul class="not">${liste(st.temalar)}</ul>` : ''}
       ${st.kancalar ? `<b class="kucuk">Açılış kalıpları</b><ul class="not">${liste(st.kancalar)}</ul>` : ''}
       ${st.ozel_gunler?.length ? `<b class="kucuk">Yaklaşan özel günler</b><ul class="not">${liste(st.ozel_gunler)}</ul>` : ''}
-      ${et ? `<p class="kucuk">${kacis(et)}</p>` : ''}` : '<p class="not">Her üretimden önce otomatik araştırılır: hesabının en çok etkileşim alan gönderileri, ilgili hashtag\'lerde popüler içerikler ve Türkiye gündemi.</p>'}
+      ${st.trend_fikirler ? `<b class="kucuk">Gerçek trendlerden fikirler</b><ul class="not">${liste(st.trend_fikirler)}</ul>` : ''}
+      ${et ? `<p class="kucuk">${kacis(et)}</p>` : ''}
+      ${veri.kaynaklar ? `<details><summary class="kucuk">Araştırılan veriler</summary>
+        ${[['Google / YouTube aramaları', veri.kaynaklar.aramalar], ['YouTube popüler videolar', veri.kaynaklar.youtube],
+           ['Benzer hesapların en iyi gönderileri', veri.kaynaklar.rakipler], ['Kendi gönderilerin', veri.kaynaklar.kendi],
+           ['Popüler hashtag gönderileri', veri.kaynaklar.hashtag], ['Türkiye gündemi', (veri.kaynaklar.gundem || []).join(' · ')]]
+          .filter(([, v]) => v).map(([b, v]) => `<b class="kucuk">${b}</b><pre style="white-space:pre-wrap;font-size:12px;margin:4px 0 10px">${kacis(v)}</pre>`).join('')}
+      </details>` : ''}` : '<p class="not">Her üretimden önce otomatik araştırılır: hesabının en çok etkileşim alan gönderileri, ilgili hashtag\'lerde popüler içerikler ve Türkiye gündemi.</p>'}
     <div class="satir"><button class="d" id="s-yenile">Şimdi araştır</button></div>`;
   $('#s-yenile').onclick = (e) => is(e.target, async () => {
     await durum.gh.isIste('arastir', { hesap: ad });
@@ -330,6 +337,8 @@ function hesapFormu(h = {}) {
     <textarea id="h-konu" style="min-height:70px" placeholder="Trabzon'da deniz manzaralı bir kafe: kahvaltı, Türk kahvesi, tatlılar">${kacis(h.konu)}</textarea>
     <label>Hedef kitle</label><input id="h-hedef" value="${kacis(h.hedef)}" placeholder="Trabzonlu gençler ve turistler">
     <label>Ses tonu</label><input id="h-ton" value="${kacis(h.ton || 'samimi')}">
+    <label>İlham hesapları — bu konuda beğendiğin popüler hesaplar (virgülle, isteğe bağlı)</label>
+    <input id="h-ilham" value="${kacis(h.ilham_hesaplar)}" placeholder="@hesap1, @hesap2">
     <label>Yorum cevapları için bilgiler (adres, saatler, fiyatlar…)</label>
     <textarea id="h-bilgiler" style="min-height:60px">${kacis(h.bilgiler)}</textarea>
     <label>Görsel tarzı</label>
@@ -452,6 +461,7 @@ async function hesapKaydet(eski) {
     reels_orani: Number($('#h-oran').value) / 100,
     otomatik_paylas: $('#h-oto-p').checked, otomatik_cevap: $('#h-oto-c').checked,
     insan_yok: $('#h-insan').checked,
+    ilham_hesaplar: $('#h-ilham').value.trim(),
   };
   if (!hesap.konu) throw new Error('Hesabın ne hakkında olduğunu yaz — içerik buna göre üretilir');
   const d = await durum.gh.guncelle('veri/hesaplar.json', (v) => {
@@ -488,6 +498,8 @@ function kurulumRehberi() {
       <code>SPRITE_KEY</code> (Sprite Atölye anahtarın)${eksik('SPRITE_KEY')} ve
       <code>META_UYGULAMA</code> (Meta → uygulaman → App settings → Basic → <b>App secret</b> → Show → kopyala)${eksik('META_UYGULAMA')} ve
       <code>GH_PAT</code> (uygulamaya girerken kullandığın GitHub token'ı)${eksik('GH_PAT')}.</li>
+    <li>İsteğe bağlı: <code>YOUTUBE_ANAHTAR</code>${eksik('YOUTUBE_ANAHTAR')} — YouTube'da son 30 günün en çok izlenen videolarını araştırmak için
+      (<a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank">Google Cloud</a> → YouTube Data API v3 → Etkinleştir → Kimlik bilgileri → API anahtarı; ücretsiz).</li>
     <li>Hesap kartındaki <b>Instagram ile bağlan</b>'a bas, Instagram hesabınla giriş yap.</li>
     <li><a href="https://github.com/${r}/settings/pages" target="_blank">Settings → Pages</a> → Source: <b>GitHub Actions</b> (Instagram görselleri buradan çeker).</li>
   </ol></div>`;

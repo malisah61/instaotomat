@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
     paths: ['istekler/**.json']
+  # Yedek: GitHub bazen kullanıcının push'unu "onay bekliyor"a alıyor; bekleyen istekleri 10 dakikada bir toplar
+  schedule:
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -22,20 +25,27 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Bekleyen istek var mı?
+        id: var
+        run: |
+          git fetch -q origin main && git checkout -q -B main origin/main
+          if ls istekler/*.json >/dev/null 2>&1; then echo "var=1" >> "$GITHUB_OUTPUT"; else echo "İstek yok."; fi
+      - if: steps.var.outputs.var == '1'
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -q pillow pynacl numpy modal
+      - if: steps.var.outputs.var == '1'
+        run: pip install -q pillow pynacl numpy modal
       - name: ffmpeg
+        if: steps.var.outputs.var == '1'
         run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-      - name: En güncel hale getir (sırada bekleyen çalıştırma aynı isteği iki kez işlemesin)
-        run: git fetch -q origin main && git checkout -q -B main origin/main
       - name: İstekleri işle
+        if: steps.var.outputs.var == '1'
         env:
           SIRLAR: ${{ toJSON(secrets) }}
         run: python3 bulut/istek.py
       - name: Kaydet
-        if: always()
+        if: always() && steps.var.outputs.var == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash bulut/kaydet.sh "İstekler işlendi"

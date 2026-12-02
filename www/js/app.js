@@ -243,7 +243,14 @@ async function stratejiGoster() {
   if (!ad) return (kutu.innerHTML = '<p class="not">Hesap yok.</p>');
   const { veri } = await durum.gh.jsonOku(`veri/strateji/${ad}.json`).catch(() => ({ veri: null }));
   const st = veri?.strateji || {};
-  const liste = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => `<li>${kacis(typeof x === 'string' ? x : JSON.stringify(x))}</li>`).join('');
+  const oge = (x) => {
+    if (typeof x !== 'object' || !x) return kacis(x);
+    const tarih = x.tarih ? `<b>${kacis(x.tarih)}</b> ` : '';
+    const baslik = x.gun || x.fikir || x.tema || '';
+    const ek = x.gun ? x.fikir : x.veri ? `<span class="kucuk">(${kacis(x.veri)})</span>` : '';
+    return `${tarih}${kacis(baslik)}${ek ? ' — ' + (x.gun ? kacis(ek) : ek) : ''}`;
+  };
+  const liste = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => `<li>${oge(x)}</li>`).join('');
   const et = st.etiketler && typeof st.etiketler === 'object' ? Object.values(st.etiketler).flat().join(' ') : '';
   kutu.innerHTML = `<div class="ust"><b style="color:var(--yazi)">${kacis(hesapAdi(ad))}</b>
       <span class="kucuk">${veri ? zamanYaz(veri.zaman) : 'henüz araştırılmadı'}</span></div>

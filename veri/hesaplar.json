@@ -4,9 +4,9 @@
       "ad": "kitaptabiryol",
       "kullanici": "@sevgiyolurehberi",
       "aktif": true,
-      "konu": "Kur'an ayetleri, tasavvuf ve iç huzur üzerine Reels ve gönderiler. Her içerikte konuya uygun, kısa ve anlaşılır bir ayet seç (sabır, tevekkül, şükür, rahmet, tövbe, sevgi, kalp huzuru, dua gibi). Açıklamada ayetin mesajını sade, samimi ve saygılı bir dille günlük hayata bağla; gerektiğinde Mevlânâ, Yunus Emre gibi büyüklerin bilinen sözlerinden yalnızca emin olduklarını kullan. Kimseyi yargılayan, korkutan ya da tartışma yaratan bir dil kullanma. Görseller: şafak ve gün batımı, sisli dağlar, sakin deniz, çöl ve yıldızlı gökyüzü, cami kubbesi ve minare silüetleri, kandil ve mum ışığı, tespih, ney, eski kitaplar, gül ve su damlaları; sıcak altın ve toprak tonları, sinematik, huzurlu. Görsellerde yazı, hat ya da Arapça harf olmasın.",
+      "konu": "bir tasavvuf hayatı yaşayan bir derviş hakkında,\nsakin, vakur, derviş, Allah aşkıyla yanıp tutuşan, her seferinde aynı dervişi çiz farklı senaryolarda.",
       "hedef": "Maneviyata ilgi duyan, huzur arayan Türkiye'deki insanlar",
-      "ton": "samimi, tasavvufi, saygılı",
+      "ton": "samimi, tasavvufi, saygılı, dervişane",
       "bilgiler": "",
       "stil": "other",
       "saatler": [
@@ -22,12 +22,15 @@
         5,
         6
       ],
-      "reels_orani": 0.5,
-      "otomatik_paylas": false,
-      "otomatik_cevap": false,
+      "reels_orani": 0.7,
+      "otomatik_paylas": true,
+      "otomatik_cevap": true,
       "ig_id": "17841476666402400",
       "muzik_tarzi": "tasavvufi, ney ağırlıklı",
-      "insan_yok": true
+      "insan_yok": true,
+      "kutuphane": true,
+      "ilham_hesaplar": "@dervishaneden @birinsanzerresi",
+      "reels_sure": 30
     }
   ]
 }

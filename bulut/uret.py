@@ -8,7 +8,7 @@ import random
 from pathlib import Path
 
 from llm import Llm
-from medya import gonderi_gorseli, reels_videosu
+from medya import gonderi_gorseli, reels_videosu, sahne_sureleri
 from ayet import AyetHata, getir as ayet_getir, parcala
 from muzik import muzik_hazirla
 from motor import Motor
@@ -50,7 +50,7 @@ Her gönderi için şu alanlar:
   (ör. "warm lo-fi piano with soft strings, peaceful, 70 bpm"); sözsüz (instrumental). İçeriğin duygusuna uysun.
 - "muzik_ruh": (yalnızca reels) şunlardan biri: sakin, duygusal, umutlu, enerjik, gizemli, huzur, tasavvuf
   {muzik_kurali}
-- "sahneler": gorsel: 1, carousel: 3-5, reels: 3-5 sahne. Reels'te 1. sahnenin yazısı merak uyandıran kanca olsun.
+- "sahneler": gorsel: 1, carousel: 3-5, reels: 5-7 sahne (video ~30 saniye; birbirini takip eden, hikâye kuran görüntüler). Reels'te 1. sahnenin yazısı merak uyandıran kanca olsun.
   Her sahne: {{"tarif": "İNGİLİZCE SDXL istemi", "yazi": "en fazla 7 kelimelik Türkçe ekran yazısı (carousel ve reels için)"}}
   SDXL istemi kuralları: virgülle ayrılmış, ayrıntılı: ana konu, ortam, ışık (golden hour, soft window light vb.),
   kompozisyon (rule of thirds, close-up, wide shot), renk paleti, atmosfer, kamera/lens ya da sanat tarzı, kalite
@@ -112,8 +112,9 @@ def planla(llm, hesap, turler, konu="", strateji_metni=""):
     return liste[:len(turler)]
 
 
-TASAVVUF_MUZIK = ("Turkish Sufi music, solo ney reed flute lead with breathy expressive phrasing, makam Hicaz, "
-                  "soft bendir frame drum, gentle oud and kanun, warm drone, meditative, spiritual, slow, instrumental")
+TASAVVUF_MUZIK = ("Mevlevi Sufi ney taksim, solo Turkish ney (end-blown reed flute) in the foreground playing slow "
+                  "breathy improvised melody, makam Hicaz, Ottoman classical Sufi music, sparse soft bendir frame drum, "
+                  "low drone, deep reverb, meditative, spiritual, sacred, slow tempo, no piano, no strings, instrumental")
 
 
 def muzik_tarifi(hesap, plan):
@@ -121,7 +122,7 @@ def muzik_tarifi(hesap, plan):
     tarz = (hesap.get("muzik_tarzi") or "").lower()
     tarif, ruh = plan.get("muzik", ""), plan.get("muzik_ruh", "sakin")
     if any(k in tarz for k in ("ney", "tasavvuf", "sufi", "mevlevi", "ilahi")):
-        return f"{TASAVVUF_MUZIK}, {tarif}".strip(", "), "tasavvuf"
+        return TASAVVUF_MUZIK, "tasavvuf"  # model tarifi piyano vb. getirip ney'i bastırmasın
     if tarz and tarz not in tarif.lower():
         tarif = f"{tarz}, {tarif}".strip(", ")
     return tarif, ruh
@@ -149,7 +150,7 @@ def uret_bir(motor, hesap, plan, zaman):
     if tur == "gorsel":
         sahneler = sahneler[:1]
     else:
-        sahneler = sahneler[:5]
+        sahneler = sahneler[:7 if tur == "reels" else 5]
     seed = random.randint(1, 2**30)
     g = {"id": gid, "hesap": hesap["ad"], "tur": tur, "durum": "taslak", "olusturma": simdi().isoformat(),
          "zaman": zaman.isoformat() if zaman else "", "fikir": plan.get("fikir", ""),
@@ -170,12 +171,13 @@ def uret_bir(motor, hesap, plan, zaman):
         for i, s in enumerate(sahneler):
             png = motor.ciz(s["tarif"] + ek, 704, 1216, stil, seed + i, insan_yok=hesap.get("insan_yok", True))
             kareler.append((png, s.get("yazi", "")))
-        sure = len(kareler) * 3.5 - (len(kareler) - 1) * 0.5
+        sureler = sahne_sureleri([y for _, y in kareler], float(hesap.get("reels_sure", 30)))
+        sure = sum(sureler) - (len(kareler) - 1) * 0.5
         tarif, ruh = muzik_tarifi(hesap, plan)
         muzik_yolu, kaynak = muzik_hazirla(tarif, ruh, sure,
                                            klasor / "muzik.mp3", seed)
         g["muzik"] = {"kaynak": kaynak, "tarif": tarif, "ruh": ruh}
-        video = reels_videosu(kareler, klasor / "reels.mp4", muzik=muzik_yolu)
+        video = reels_videosu(kareler, klasor / "reels.mp4", muzik=muzik_yolu, sureler=sureler)
         Path(muzik_yolu).unlink(missing_ok=True)  # müzik videonun içinde; ayrı dosya repoyu şişirmesin
         kapak = gonderi_gorseli(kareler[0][0], plan.get("ekran_yazisi", ""), (1080, 1920))
         (klasor / "kapak.jpg").write_bytes(kapak)

@@ -352,6 +352,8 @@ function hesapFormu(h = {}) {
     <textarea id="h-bilgiler" style="min-height:60px">${kacis(h.bilgiler)}</textarea>
     <label>Görsel tarzı</label>
     <select id="h-stil">${Object.entries(STILLER).map(([k, v]) => `<option value="${k}" ${h.stil === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <label>Reels süresi (saniye)</label>
+    <input id="h-sure" type="number" min="10" max="60" step="5" value="${kacis(h.reels_sure || 30)}">
     <label>Reels müzik tarzı (isteğe bağlı)</label>
     <input id="h-muzik" value="${kacis(h.muzik_tarzi)}" placeholder="tasavvufi, ney ağırlıklı  /  lo-fi piyano  /  akustik gitar">
     <label>Paylaşım saatleri (virgülle)</label><input id="h-saatler" value="${kacis((h.saatler || ['12:30', '20:00']).join(', '))}">
@@ -464,8 +466,9 @@ async function hesapKaydet(eski) {
   if (!saatler.length || saatler.some((s) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(s))) throw new Error('Saatleri 09:00, 19:30 biçiminde yaz');
   let kullanici = $('#h-kullanici').value.trim();
   if (kullanici && !kullanici.startsWith('@')) kullanici = '@' + kullanici;
+  // Yalnızca formdaki alanlar; kayıtta sunucudaki güncel hesabın ÜSTÜNE yazılır (formda olmayan alanlar korunur)
   const hesap = {
-    ...eski, ad, kullanici, aktif: true,
+    ad, kullanici, aktif: true,
     konu: $('#h-konu').value.trim(), hedef: $('#h-hedef').value.trim(), ton: $('#h-ton').value.trim(),
     bilgiler: $('#h-bilgiler').value.trim(), stil: $('#h-stil').value, saatler,
     gunler: [...document.querySelectorAll('.gunler input:checked')].map((i) => Number(i.value)),
@@ -474,13 +477,14 @@ async function hesapKaydet(eski) {
     insan_yok: $('#h-insan').checked,
     ilham_hesaplar: $('#h-ilham').value.trim(),
     muzik_tarzi: $('#h-muzik').value.trim(),
+    reels_sure: Math.max(10, Math.min(60, Number($('#h-sure').value) || 30)),
   };
   if (!hesap.konu) throw new Error('Hesabın ne hakkında olduğunu yaz — içerik buna göre üretilir');
   const d = await durum.gh.guncelle('veri/hesaplar.json', (v) => {
     const liste = v.hesaplar || [];
     if (!eski.ad && liste.some((h) => h.ad === ad)) throw new Error('Bu kısa ad zaten var');
     const i = liste.findIndex((h) => h.ad === ad);
-    if (i >= 0) liste[i] = hesap; else liste.push(hesap);
+    if (i >= 0) liste[i] = { ...liste[i], ...hesap }; else liste.push(hesap);
     return { hesaplar: liste };
   }, eski.ad ? `Hesap güncellendi: ${ad}` : `Hesap eklendi: ${ad}`, { hesaplar: [] });
   durum.hesaplar = d.hesaplar;

@@ -71,21 +71,35 @@ def gonderi_gorseli(png, yazi="", boyut=GONDERI):
     return out.getvalue()
 
 
-def reels_videosu(sahneler, hedef, sahne_suresi=3.5, fps=30, muzik=None):
+def sahne_sureleri(yazilar, hedef_toplam=30.0, gecis=0.5, en_az=4.0, en_cok=9.0):
+    """Her sahnenin süresi: yazıyı rahat okuyacak kadar (≈2,3 kelime/sn + 1,5 sn), toplam hedefe yaklaştırılır."""
+    okuma = [max(en_az, min(en_cok, len((y or "").split()) / 2.3 + 1.5)) for y in yazilar]
+    toplam = sum(okuma) - gecis * (len(okuma) - 1)
+    if toplam < hedef_toplam:  # kısa kaldıysa sahneleri eşit uzat (yavaş yakınlaşma daha uzun sürer)
+        ek = (hedef_toplam - toplam) / len(okuma)
+        okuma = [min(en_cok + 3, o + ek) for o in okuma]
+    return [round(o, 2) for o in okuma]
+
+
+def reels_videosu(sahneler, hedef, sahne_suresi=3.5, fps=30, muzik=None, sureler=None):
     """sahneler: [(png_bayt, yazi), ...] → yavaş yakınlaşan, yazılı, geçişli 9:16 MP4.
+    sureler: sahne başına saniye listesi (yoksa hepsi sahne_suresi).
     muzik: ses dosyası yolu (yoksa sessiz ses izi — Instagram sessiz videoyu bazen reddediyor)."""
     hedef = Path(hedef)
     with tempfile.TemporaryDirectory() as t:
         t = Path(t)
         klipler = []
-        kare = int(sahne_suresi * fps)
+        sureler = list(sureler or [sahne_suresi] * len(sahneler))
         for i, (png, yazi) in enumerate(sahneler):
+            sahne_suresi = sureler[i]
+            kare = int(sahne_suresi * fps)
             # Yakınlaşma payı için hedefin %20 büyüğünde hazırla
             buyuk = kapla(Image.open(io.BytesIO(png)), (int(REELS[0] * 1.2), int(REELS[1] * 1.2)))
             buyuk.save(t / f"g{i}.jpg", quality=92)
             yazi_katmani(REELS, yazi, olcek=1.1).save(t / f"y{i}.png")
             yon = "in" if i % 2 == 0 else "out"
-            z = "min(1+0.0015*on,1.2)" if yon == "in" else "max(1.2-0.0015*on,1)"
+            hiz = 0.18 / kare  # sahne boyunca toplam %18 yakınlaşma, süre ne olursa olsun yumuşak
+            z = f"min(1+{hiz:.6f}*on,1.2)" if yon == "in" else f"max(1.18-{hiz:.6f}*on,1)"
             filtre = (f"[0:v]zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={kare}:"
                       f"s={REELS[0]}x{REELS[1]}:fps={fps},format=yuv420p[a];"
                       f"[1:v]format=rgba,fade=in:st=0.3:d=0.5:alpha=1[y];[a][y]overlay=0:0,format=yuv420p[v]")
@@ -101,11 +115,11 @@ def reels_videosu(sahneler, hedef, sahne_suresi=3.5, fps=30, muzik=None):
         for k in klipler:
             girdiler += ["-i", str(k)]
         for i in range(1, len(klipler)):
-            ofset = i * (sahne_suresi - gecis)
+            ofset = sum(sureler[:i]) - i * gecis
             cikis = f"[x{i}]"
             filtre += f"{son}[{i}:v]xfade=transition=fade:duration={gecis}:offset={ofset:.2f}{cikis};"
             son = cikis
-        toplam = len(klipler) * sahne_suresi - (len(klipler) - 1) * gecis
+        toplam = sum(sureler) - (len(klipler) - 1) * gecis
         komut = ["ffmpeg", "-y", "-loglevel", "error", *girdiler]
         if muzik:
             komut += ["-i", str(muzik)]

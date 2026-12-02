@@ -134,6 +134,7 @@ function gonderiKarti(g, duzenlenebilir) {
   return `<div class="kart" data-id="${g.id}">
     <div class="ust"><span><b>${kacis(hesapAdi(g.hesap))}</b> · ${TUR_AD[g.tur] || g.tur}</span>${rozet(g.durum)}</div>
     ${medyaHtml(g)}
+    ${g.muzik ? `<p class="kucuk">🎵 ${kacis(g.muzik.kaynak)}${g.muzik.tarif ? ' — ' + kacis(g.muzik.tarif) : ''}</p>` : ''}
     ${g.hata ? `<p class="kucuk" style="color:var(--kotu)">${kacis(g.hata)}</p>` : ''}
     ${duzenlenebilir ? `
       <label>Açıklama</label><textarea class="metin">${kacis(g.metin)}</textarea>
@@ -498,6 +499,9 @@ function kurulumRehberi() {
       <code>SPRITE_KEY</code> (Sprite Atölye anahtarın)${eksik('SPRITE_KEY')} ve
       <code>META_UYGULAMA</code> (Meta → uygulaman → App settings → Basic → <b>App secret</b> → Show → kopyala)${eksik('META_UYGULAMA')} ve
       <code>GH_PAT</code> (uygulamaya girerken kullandığın GitHub token'ı)${eksik('GH_PAT')}.</li>
+    <li>Reels müziği için (önerilir): <code>MODAL_TOKEN_ID</code>${eksik('MODAL_TOKEN_ID')} ve <code>MODAL_TOKEN_SECRET</code>${eksik('MODAL_TOKEN_SECRET')}
+      — Sprite Atölye'de kullandığın Modal anahtarlarının aynısı. Eklenince yapay zekâ müzik motoru (ACE-Step) kendiliğinden kurulur;
+      eklenmezse müzik kodla bestelenir (yine telifsiz).</li>
     <li>İsteğe bağlı: <code>YOUTUBE_ANAHTAR</code>${eksik('YOUTUBE_ANAHTAR')} — YouTube'da son 30 günün en çok izlenen videolarını araştırmak için
       (<a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank">Google Cloud</a> → YouTube Data API v3 → Etkinleştir → Kimlik bilgileri → API anahtarı; ücretsiz).</li>
     <li>Hesap kartındaki <b>Instagram ile bağlan</b>'a bas, Instagram hesabınla giriş yap.</li>

@@ -71,8 +71,9 @@ def gonderi_gorseli(png, yazi="", boyut=GONDERI):
     return out.getvalue()
 
 
-def reels_videosu(sahneler, hedef, sahne_suresi=3.5, fps=30):
-    """sahneler: [(png_bayt, yazi), ...] → yavaş yakınlaşan, yazılı, geçişli 9:16 MP4 (sessiz ses izi ile)."""
+def reels_videosu(sahneler, hedef, sahne_suresi=3.5, fps=30, muzik=None):
+    """sahneler: [(png_bayt, yazi), ...] → yavaş yakınlaşan, yazılı, geçişli 9:16 MP4.
+    muzik: ses dosyası yolu (yoksa sessiz ses izi — Instagram sessiz videoyu bazen reddediyor)."""
     hedef = Path(hedef)
     with tempfile.TemporaryDirectory() as t:
         t = Path(t)
@@ -105,13 +106,14 @@ def reels_videosu(sahneler, hedef, sahne_suresi=3.5, fps=30):
             filtre += f"{son}[{i}:v]xfade=transition=fade:duration={gecis}:offset={ofset:.2f}{cikis};"
             son = cikis
         toplam = len(klipler) * sahne_suresi - (len(klipler) - 1) * gecis
-        komut = ["ffmpeg", "-y", "-loglevel", "error", *girdiler,
-                 "-f", "lavfi", "-t", f"{toplam:.2f}", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"]
-        if filtre:
-            komut += ["-filter_complex", filtre.rstrip(";"), "-map", son]
+        komut = ["ffmpeg", "-y", "-loglevel", "error", *girdiler]
+        if muzik:
+            komut += ["-i", str(muzik)]
         else:
-            komut += ["-map", "0:v"]
-        komut += ["-map", f"{len(klipler)}:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+            komut += ["-f", "lavfi", "-t", f"{toplam:.2f}", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"]
+        ses_filtre = f"[{len(klipler)}:a]atrim=0:{toplam:.2f},afade=t=in:d=0.8,afade=t=out:st={max(0, toplam - 1.5):.2f}:d=1.5,volume=0.9[ses]"
+        filtre += ses_filtre
+        komut += ["-filter_complex", filtre, "-map", son if len(klipler) > 1 else "0:v", "-map", "[ses]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
                   "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart",
                   str(hedef)]
         hedef.parent.mkdir(parents=True, exist_ok=True)

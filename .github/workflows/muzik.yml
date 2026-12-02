@@ -1,0 +1,49 @@
+name: Müzik motoru
+
+# ACE-Step 1.5 müzik motorunu Modal'a kurar ve bir deneme müziği üretir.
+# Gerekli secret'lar: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET (Sprite Atölye'deki ile aynı Modal hesabı).
+# Sonuç veri/muzik_durumu.json'a yazılır (uygulamada görünür).
+on:
+  push:
+    branches: [main]
+    paths: ['muzik/**', '.github/workflows/muzik.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: muzik
+  cancel-in-progress: false
+
+jobs:
+  kur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -q modal
+      - name: Kur ve dene
+        run: |
+          set -o pipefail
+          durum() { python3 -c "import json,sys,datetime; json.dump({'durum': sys.argv[1], 'not': sys.argv[2][-1500:], 'zaman': datetime.datetime.now().isoformat()}, open('veri/muzik_durumu.json','w'), ensure_ascii=False, indent=2)" "$1" "$2"; }
+          if [ -z "$MODAL_TOKEN_ID" ]; then durum yok "MODAL_TOKEN_ID / MODAL_TOKEN_SECRET secret'ları eklenmemiş"; exit 0; fi
+          if ! modal deploy muzik/app.py 2>&1 | tee kur.log; then durum hata "kurulum: $(tail -c 1500 kur.log)"; exit 0; fi
+          cd muzik
+          if timeout 1500 modal run app.py::dene 2>&1 | tee ../dene.log; then
+            cd .. && durum tamam "$(tail -c 300 dene.log)"
+          else
+            cd .. && durum hata "deneme: $(tail -c 1500 dene.log)"
+          fi
+      - name: Kaydet
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash bulut/kaydet.sh "Müzik motoru durumu"

@@ -1,0 +1,158 @@
+"""Telifsiz arka plan müziği: kod ile bestelenir (numpy), hiçbir hazır parça kullanılmaz → telif riski yok.
+
+Ruh hâline göre ton, tempo, akor dizisi ve enstrüman seçilir; her video için seed farklı olduğundan melodi de farklıdır.
+Daha kaliteli yapay zekâ müziği (ACE-Step) varsa önce o denenir; bu modül her zaman çalışan yedektir.
+
+    from muzik import besteleyici
+    besteleyici("sakin", 18.0, "/tmp/m.wav", seed=7)
+"""
+import random
+import wave
+
+import numpy as np
+
+SR = 44100
+
+# Ruh hâli → (kök nota MIDI, mod, tempo, akor dereceleri, pad yumuşaklığı, arpej yoğunluğu, vuruş)
+RUH = {
+    "sakin":    dict(kok=57, mod="minor", bpm=66, akor=[0, 5, 2, 6], arp=0.5, vurus=False),   # Am F C G
+    "duygusal": dict(kok=55, mod="minor", bpm=72, akor=[0, 3, 5, 4], arp=0.7, vurus=False),
+    "umutlu":   dict(kok=60, mod="major", bpm=84, akor=[0, 4, 5, 3], arp=0.8, vurus=False),   # C G Am F
+    "enerjik":  dict(kok=62, mod="minor", bpm=112, akor=[0, 5, 6, 4], arp=1.0, vurus=True),
+    "gizemli":  dict(kok=50, mod="minor", bpm=60, akor=[0, 1, 5, 4], arp=0.4, vurus=False),
+    "huzur":    dict(kok=53, mod="major", bpm=62, akor=[0, 3, 0, 4], arp=0.4, vurus=False),
+}
+ESANLAM = {"huzurlu": "huzur", "dingin": "sakin", "hüzünlü": "duygusal", "duygulu": "duygusal", "neşeli": "umutlu",
+           "mutlu": "umutlu", "coşkulu": "enerjik", "hareketli": "enerjik", "mistik": "gizemli", "manevi": "huzur"}
+OLCEK = {"major": [0, 2, 4, 5, 7, 9, 11], "minor": [0, 2, 3, 5, 7, 8, 10]}
+
+
+def _hz(midi):
+    return 440.0 * 2 ** ((midi - 69) / 12)
+
+
+def _akor(kok, mod, derece):
+    o = OLCEK[mod]
+    return [kok + o[(derece + i) % 7] + 12 * ((derece + i) // 7) for i in (0, 2, 4)]
+
+
+def _zarf(n, atak, birakma):
+    z = np.ones(n)
+    a, b = min(int(atak * SR), n // 2), min(int(birakma * SR), n // 2)
+    if a:
+        z[:a] = np.linspace(0, 1, a)
+    if b:
+        z[-b:] *= np.linspace(1, 0, b)
+    return z
+
+
+def _pad(frekanslar, sure, rng):
+    t = np.arange(int(sure * SR)) / SR
+    s = np.zeros_like(t)
+    for f in frekanslar:
+        for sapma in (-0.12, 0.0, 0.13):  # hafif akortsuzluk → koro etkisi
+            fz = f * 2 ** (sapma / 12)
+            faz = rng.random() * 6.28
+            s += np.sin(2 * np.pi * fz * t + faz) + 0.25 * np.sin(4 * np.pi * fz * t + faz) + 0.1 * np.sin(6 * np.pi * fz * t)
+    s *= 0.85 + 0.15 * np.sin(2 * np.pi * 0.2 * t)  # yavaş nefes
+    return s / (len(frekanslar) * 3) * _zarf(len(t), sure * 0.35, sure * 0.35)
+
+
+def _piyano(f, sure):
+    t = np.arange(int(sure * SR)) / SR
+    s = sum(a * np.sin(2 * np.pi * f * k * t) * np.exp(-t * (2.2 + k)) for k, a in ((1, 1.0), (2, 0.45), (3, 0.2), (4, 0.08)))
+    return s * _zarf(len(t), 0.004, 0.05)
+
+
+def _vurus(sure):
+    t = np.arange(int(sure * SR)) / SR
+    return np.sin(2 * np.pi * (45 + 90 * np.exp(-t * 30)) * t) * np.exp(-t * 9)
+
+
+def _yanki(s, gecikmeler=(0.137, 0.211, 0.293, 0.367), geri=0.45, karisim=0.35):
+    """Basit tarak filtreli reverb."""
+    out = s.copy()
+    for g in gecikmeler:
+        d = int(g * SR)
+        y = np.zeros(len(s) + d * 6)
+        y[:len(s)] += s
+        for i in range(1, 6):
+            y[d * i:d * i + len(s)] += s * geri ** i
+        out = out + karisim / len(gecikmeler) * y[:len(s)]
+    return out
+
+
+def besteleyici(ruh, sure, hedef, seed=0):
+    ruh = ESANLAM.get(str(ruh).lower(), str(ruh).lower())
+    p = RUH.get(ruh, RUH["sakin"])
+    rng = np.random.default_rng(seed)
+    r = random.Random(seed)
+    vurus_s = 60 / p["bpm"]
+    olcu = vurus_s * 4
+    toplam = int((sure + 2) * SR)
+    mix = np.zeros(toplam)
+    akorlar = p["akor"][:]
+    if r.random() < 0.5:  # her videoda biraz farklı dizi
+        akorlar = akorlar[2:] + akorlar[:2]
+    t0, i = 0.0, 0
+    while t0 < sure + 1:
+        notalar = _akor(p["kok"], p["mod"], akorlar[i % len(akorlar)])
+        bas = int(t0 * SR)
+        pad = _pad([_hz(n - 12) for n in notalar], olcu * 1.15, rng) * 0.55
+        mix[bas:bas + len(pad)] += pad[:toplam - bas]
+        # arpej / melodi: akor notaları + ölçek notaları, rastgele ama tona bağlı
+        adim = vurus_s / (2 if p["arp"] > 0.6 else 1)
+        for k in range(int(olcu / adim)):
+            if r.random() > p["arp"]:
+                continue
+            n = r.choice(notalar) + 12 * r.choice([0, 0, 1])
+            nb = int((t0 + k * adim) * SR)
+            pn = _piyano(_hz(n), min(2.5, olcu)) * (0.22 if k % 2 else 0.3)
+            mix[nb:nb + len(pn)] += pn[:max(0, toplam - nb)]
+        if p["vurus"]:
+            for k in range(4):
+                vb = int((t0 + k * vurus_s) * SR)
+                v = _vurus(0.4) * 0.5
+                mix[vb:vb + len(v)] += v[:max(0, toplam - vb)]
+        t0 += olcu
+        i += 1
+    mix = _yanki(mix)
+    mix = mix[:int(sure * SR)] * _zarf(int(sure * SR), 1.5, 2.5)
+    mix = mix / (np.max(np.abs(mix)) + 1e-9) * 0.8
+    stereo = np.stack([mix, np.roll(mix, int(0.012 * SR))], axis=1)  # hafif genişlik
+    with wave.open(str(hedef), "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((stereo * 32767).astype("<i2").tobytes())
+    return hedef
+
+
+def yapay_zeka_muzigi(aciklama, sure, hedef, seed=-1):
+    """ACE-Step (Modal) ile müzik; MODAL_TOKEN_ID/SECRET yoksa ya da motor kapalıysa None döner."""
+    import os
+
+    from ortak import sirlar
+    s = sirlar()
+    if not (s.get("MODAL_TOKEN_ID") and s.get("MODAL_TOKEN_SECRET")):
+        return None
+    os.environ.setdefault("MODAL_TOKEN_ID", s["MODAL_TOKEN_ID"])
+    os.environ.setdefault("MODAL_TOKEN_SECRET", s["MODAL_TOKEN_SECRET"])
+    try:
+        import modal
+        veri = modal.Cls.from_name("instaotomat-muzik", "Muzik")().uret.remote(aciklama, float(sure), int(seed))
+    except Exception as e:  # noqa — motor kurulmamış/hata: kod bestesine düş
+        print(f"yapay zekâ müziği alınamadı, kod bestesi kullanılacak: {str(e)[:300]}", flush=True)
+        return None
+    from pathlib import Path
+    hedef = Path(hedef).with_suffix(".mp3")
+    hedef.write_bytes(veri)
+    return hedef
+
+
+def muzik_hazirla(aciklama, ruh, sure, hedef, seed=0):
+    """Önce yapay zekâ müziği, olmazsa kod bestesi. (dosya yolu, kaynak) döner."""
+    yol = yapay_zeka_muzigi(aciklama, sure + 1, hedef, seed) if aciklama else None
+    if yol:
+        return yol, "ACE-Step (yapay zekâ)"
+    return besteleyici(ruh, sure + 1, str(hedef).rsplit(".", 1)[0] + ".wav", seed), f"kod bestesi ({ruh})"

@@ -5,9 +5,11 @@ Adet verilmezse hesabın önümüzdeki 3 gündeki boş paylaşım saatleri doldu
 """
 import argparse
 import random
+from pathlib import Path
 
 from llm import Llm
 from medya import gonderi_gorseli, reels_videosu
+from muzik import muzik_hazirla
 from motor import Motor
 from ortak import (MEDYA, bos_saatler, gonderi_kaydet, gonderiler, hesaplar, ozet_yaz, simdi, yeni_id)
 
@@ -39,6 +41,9 @@ Her gönderi için şu alanlar:
   sonda yorum çağrısı ya da soru; uygunsa "kaydet / paylaş" çağrısı. Etiketleri buraya YAZMA.
 - "etiketler": 10-15 hashtag: 3 geniş + 5-6 orta + 5-6 niş (strateji havuzundan ve konudan), # ile
 - "ekran_yazisi": görselin üstüne en fazla 8 kelimelik çarpıcı Türkçe başlık (alıntı/söz ise kısa hali; gerekmiyorsa "")
+- "muzik": (yalnızca reels) arka plan müziği için İNGİLİZCE kısa tarif: tür, enstrümanlar, ruh hâli, tempo
+  (ör. "warm lo-fi piano with soft strings, peaceful, 70 bpm"); sözsüz (instrumental). İçeriğin duygusuna uysun.
+- "muzik_ruh": (yalnızca reels) şunlardan biri: sakin, duygusal, umutlu, enerjik, gizemli, huzur
 - "sahneler": gorsel: 1, carousel: 3-5, reels: 3-5 sahne. Reels'te 1. sahnenin yazısı merak uyandıran kanca olsun.
   Her sahne: {{"tarif": "İNGİLİZCE SDXL istemi", "yazi": "en fazla 7 kelimelik Türkçe ekran yazısı (carousel ve reels için)"}}
   SDXL istemi kuralları: virgülle ayrılmış, ayrıntılı: ana konu, ortam, ışık (golden hour, soft window light vb.),
@@ -125,7 +130,12 @@ def uret_bir(motor, hesap, plan, zaman):
         for i, s in enumerate(sahneler):
             png = motor.ciz(s["tarif"] + ek, 704, 1216, stil, seed + i, insan_yok=hesap.get("insan_yok", True))
             kareler.append((png, s.get("yazi", "")))
-        video = reels_videosu(kareler, klasor / "reels.mp4")
+        sure = len(kareler) * 3.5 - (len(kareler) - 1) * 0.5
+        muzik_yolu, kaynak = muzik_hazirla(plan.get("muzik", ""), plan.get("muzik_ruh", "sakin"), sure,
+                                           klasor / "muzik.mp3", seed)
+        g["muzik"] = {"kaynak": kaynak, "tarif": plan.get("muzik", ""), "ruh": plan.get("muzik_ruh", "")}
+        video = reels_videosu(kareler, klasor / "reels.mp4", muzik=muzik_yolu)
+        Path(muzik_yolu).unlink(missing_ok=True)  # müzik videonun içinde; ayrı dosya repoyu şişirmesin
         kapak = gonderi_gorseli(kareler[0][0], plan.get("ekran_yazisi", ""), (1080, 1920))
         (klasor / "kapak.jpg").write_bytes(kapak)
         g["video"] = str(video.relative_to(MEDYA.parent))

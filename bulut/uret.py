@@ -9,6 +9,7 @@ from pathlib import Path
 
 from llm import Llm
 from medya import gonderi_gorseli, reels_videosu
+from ayet import AyetHata, getir as ayet_getir, parcala
 from muzik import muzik_hazirla
 from motor import Motor
 from ortak import (MEDYA, bos_saatler, gonderi_kaydet, gonderiler, hesaplar, ozet_yaz, simdi, yeni_id)
@@ -41,6 +42,10 @@ Her gönderi için şu alanlar:
   sonda yorum çağrısı ya da soru; uygunsa "kaydet / paylaş" çağrısı. Etiketleri buraya YAZMA.
 - "etiketler": 10-15 hashtag: 3 geniş + 5-6 orta + 5-6 niş (strateji havuzundan ve konudan), # ile
 - "ekran_yazisi": görselin üstüne en fazla 8 kelimelik çarpıcı Türkçe başlık (alıntı/söz ise kısa hali; gerekmiyorsa "")
+- "ayet": Kur'an ayeti kullanılacaksa YALNIZCA referans: "sure:ayet" (ör. "2:153"); kullanılmayacaksa "".
+  AYET METNİNİ VE MEALİNİ ASLA KENDİN YAZMA — sistem doğrulanmış kaynaktan (Diyanet meali) ekler.
+  Reels için kısa ayetler seç (meali ~35 kelimeyi geçmesin). Açıklamada ve ekran yazılarında ayet/meal yazma;
+  açıklamayı ayetin mesajı üzerine kendi cümlelerinle, saygılı bir dille yaz.
 - "muzik": (yalnızca reels) arka plan müziği için İNGİLİZCE kısa tarif: tür, enstrümanlar, ruh hâli, tempo
   (ör. "warm lo-fi piano with soft strings, peaceful, 70 bpm"); sözsüz (instrumental). İçeriğin duygusuna uysun.
 - "muzik_ruh": (yalnızca reels) şunlardan biri: sakin, duygusal, umutlu, enerjik, gizemli, huzur, tasavvuf
@@ -134,6 +139,12 @@ def uret_bir(motor, hesap, plan, zaman):
     stil = hesap.get("stil", "other")
     ek = TARIF_EKI.get(stil, "")
     sahneler = plan.get("sahneler") or [{"tarif": plan.get("fikir", ""), "yazi": ""}]
+    ayet = None
+    if plan.get("ayet"):
+        try:
+            ayet = ayet_getir(plan["ayet"])
+        except AyetHata as e:
+            raise SystemExit(f"ayet doğrulanamadı, gönderi üretilmedi: {e}") from None
     tur = plan["tur"]
     if tur == "gorsel":
         sahneler = sahneler[:1]
@@ -143,6 +154,17 @@ def uret_bir(motor, hesap, plan, zaman):
     g = {"id": gid, "hesap": hesap["ad"], "tur": tur, "durum": "taslak", "olusturma": simdi().isoformat(),
          "zaman": zaman.isoformat() if zaman else "", "fikir": plan.get("fikir", ""),
          "metin": etiketli_metin(plan.get("metin", ""), plan.get("etiketler")), "gorseller": [], "video": ""}
+    if ayet:
+        # Meal ekranda sahnelere bölünür; açıklamanın başına meal + Arapça + kaynak birebir eklenir
+        g["ayet"] = ayet
+        g["metin"] = (f"“{ayet['meal']}”\n({ayet['kaynak']})\n\n{ayet['arapca']}\n\n" + g["metin"]).strip()
+        if tur == "gorsel":
+            plan["ekran_yazisi"] = ayet["meal"] if len(ayet["meal"].split()) <= 30 else ""
+        else:
+            for s_, yazi in zip(sahneler, parcala(ayet["meal"], len(sahneler))):
+                s_["yazi"] = yazi
+            if tur == "reels":
+                sahneler[-1]["yazi"] = (sahneler[-1].get("yazi", "") + f" ({ayet['sure_adi']} {ayet['ayet']})").strip()
     if tur == "reels":
         kareler = []
         for i, s in enumerate(sahneler):

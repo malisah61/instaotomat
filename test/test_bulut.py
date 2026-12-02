@@ -213,6 +213,49 @@ class ArastirTest(GeciciVeri):
         self.assertEqual(len(istemler), 1)
 
 
+
+class AyetTest(GeciciVeri):
+    SAHTE = {"code": 200, "data": [
+        {"text": "يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ", "edition": {"identifier": "quran-uthmani"},
+         "surah": {"englishName": "Al-Baqara"}},
+        {"text": "Ey iman edenler! Sabır ve namaz ile Allah'tan yardım isteyin. Şüphesiz Allah sabredenlerle beraberdir.",
+         "edition": {"identifier": "tr.diyanet"}, "surah": {"englishName": "Al-Baqara"}}]}
+
+    def test_getir_ve_parcala(self):
+        import ayet
+        a = ayet.getir("2:153", istek=lambda url: self.SAHTE)
+        self.assertEqual(a["ref"], "2:153")
+        self.assertIn("Diyanet", a["kaynak"])
+        p = ayet.parcala(a["meal"], 3)
+        self.assertEqual(" ".join(x for x in p if x), a["meal"])
+        self.assertEqual(len(p), 3)
+        with self.assertRaises(ayet.AyetHata):
+            ayet.referans_coz("Bakara suresi")
+        with self.assertRaises(ayet.AyetHata):
+            ayet.getir("2:999", istek=lambda url: {"code": 404, "data": "yok"})
+
+    def test_reels_meali_birebir_kullanir(self):
+        import ayet
+        import uret
+        uret.ayet_getir = lambda ref: ayet.getir(ref, istek=lambda url: self.SAHTE)
+        plan = {"tur": "reels", "fikir": "Sabır", "metin": "Sabır üzerine.", "etiketler": [], "ayet": "2:153",
+                "sahneler": [{"tarif": "a", "yazi": "UYDURMA"}, {"tarif": "b", "yazi": "UYDURMA"}]}
+        g = uret.uret_bir(SahteMotor(), ortak.hesaplar()[0], plan, None)
+        self.assertTrue(g["metin"].startswith("“Ey iman edenler!"))
+        self.assertIn("Diyanet İşleri meali", g["metin"])
+        self.assertNotIn("UYDURMA", json.dumps(plan, ensure_ascii=False))
+
+    def test_dogrulanamayan_ayet_uretilmez(self):
+        import ayet
+        import uret
+
+        def hata(ref):
+            raise ayet.AyetHata("yok")
+        uret.ayet_getir = hata
+        with self.assertRaises(SystemExit):
+            uret.uret_bir(SahteMotor(), ortak.hesaplar()[0], {"tur": "gorsel", "ayet": "2:153", "sahneler": [{"tarif": "a"}]}, None)
+
+
 if __name__ == "__main__":
     unittest.main()
 

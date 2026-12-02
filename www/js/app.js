@@ -134,6 +134,7 @@ function gonderiKarti(g, duzenlenebilir) {
   return `<div class="kart" data-id="${g.id}">
     <div class="ust"><span><b>${kacis(hesapAdi(g.hesap))}</b> · ${TUR_AD[g.tur] || g.tur}</span>${rozet(g.durum)}</div>
     ${medyaHtml(g)}
+    ${g.ayet ? `<p class="kucuk">📖 ${kacis(g.ayet.kaynak)} · metin ve meal doğrulanmış kaynaktan</p>` : ''}
     ${g.muzik ? `<p class="kucuk">🎵 ${kacis(g.muzik.kaynak)}${g.muzik.tarif ? ' — ' + kacis(g.muzik.tarif) : ''}</p>` : ''}
     ${g.hata ? `<p class="kucuk" style="color:var(--kotu)">${kacis(g.hata)}</p>` : ''}
     ${duzenlenebilir ? `

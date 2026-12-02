@@ -1,5 +1,5 @@
 {
-  "durum": "yok",
-  "not": "MODAL_TOKEN_ID / MODAL_TOKEN_SECRET secret'ları eklenmemiş",
-  "zaman": "2026-12-02T03:01:08.215648"
+  "durum": "tamam",
+  "not": "_utils:_save_mp3:183 - [AudioSaver] Saved audio to /tmp/tmpf066renj/7756a2b0-a722-b180-fdbc-50a402231d1d.mp3 (mp3, 48000Hz, 128k)\ndeneme.mp3 hazır: 321068 bayt\nStopping app - local entrypoint completed.\n✓ App completed. View run at \nhttps://modal.com/apps/malisah61/main/ap-qxeWVEo5oILoa3BNsp5ZXz",
+  "zaman": "2026-12-02T05:53:51.890521"
 }

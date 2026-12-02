@@ -285,6 +285,21 @@ class KutuphaneTest(GeciciVeri):
             muzik._gh = eski
 
 
+
+class EtiketTest(unittest.TestCase):
+    def test_her_bicim_temiz_listeye(self):
+        import uret
+        self.assertEqual(uret.etiketleri_duzenle("#tövbe #rahmet"), ["#tövbe", "#rahmet"])
+        self.assertEqual(uret.etiketleri_duzenle("tövbe, iç huzur"), ["#tövbe", "#içhuzur"])
+        self.assertEqual(uret.etiketleri_duzenle(["#İman", "#iman", "Sabır"]), ["#iman", "#sabır"])
+        self.assertNotIn("#t", uret.etiketli_metin("x", "#tövbe"))
+
+    def test_turkce_sure_adi(self):
+        import ayet
+        self.assertEqual(ayet.SURE_ADLARI_TR[25], "Furkan")
+        self.assertEqual(len(ayet.SURE_ADLARI_TR), 114)
+
+
 if __name__ == "__main__":
     unittest.main()
 

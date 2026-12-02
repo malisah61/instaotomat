@@ -5,6 +5,7 @@ Adet verilmezse hesabın önümüzdeki 3 gündeki boş paylaşım saatleri doldu
 """
 import argparse
 import random
+import re
 from pathlib import Path
 
 from llm import Llm
@@ -40,7 +41,8 @@ Her gönderi için şu alanlar:
 - "fikir": tek cümlelik özet (Türkçe)
 - "metin": Instagram açıklaması (Türkçe). İlk satır güçlü kanca; 2-5 kısa paragraf; boş satırlarla okunaklı;
   sonda yorum çağrısı ya da soru; uygunsa "kaydet / paylaş" çağrısı. Etiketleri buraya YAZMA.
-- "etiketler": 10-15 hashtag: 3 geniş + 5-6 orta + 5-6 niş (strateji havuzundan ve konudan), # ile
+- "etiketler": JSON LİSTESİ olarak 10-15 hashtag, ör. ["#tövbe", "#rahmet", "#tasavvuf"] — 3 geniş + 5-6 orta + 5-6 niş;
+  Türkiye'de gerçekten kullanılan, boşluksuz, doğal etiketler
 - "ekran_yazisi": görselin üstüne en fazla 8 kelimelik çarpıcı Türkçe başlık (alıntı/söz ise kısa hali; gerekmiyorsa "")
 - "ayet": Kur'an ayeti kullanılacaksa YALNIZCA referans: "sure:ayet" (ör. "2:153"); kullanılmayacaksa "".
   AYET METNİNİ VE MEALİNİ ASLA KENDİN YAZMA — sistem doğrulanmış kaynaktan (Diyanet meali) ekler.
@@ -128,9 +130,34 @@ def muzik_tarifi(hesap, plan):
     return tarif, ruh
 
 
+def etiketleri_duzenle(etiketler, en_fazla=15):
+    """Model etiketleri liste, virgüllü ya da boşluklu metin verebilir; hepsini temiz #etiket listesine çevirir."""
+    def bol(metin):
+        # "#a #b" → a, b ; "a, b" → a, b ; "iç huzur" (tek etiket) → içhuzur
+        if "#" in metin:
+            return [p for p in metin.split("#") if p.strip()]
+        if re.search(r"[,;]", metin):
+            return re.split(r"[,;]", metin)
+        return [metin]
+
+    if isinstance(etiketler, str):
+        etiketler = bol(etiketler)
+    temiz, gorulen = [], set()
+    for e in etiketler or []:
+        if not isinstance(e, str):
+            continue
+        for parca in bol(e):
+            # Türkçe harfler dahil yalnızca harf/rakam/_ kalsın; büyük İ/I doğru küçülsün
+            et = re.sub(r"[^\w]", "", parca.replace("İ", "i").replace("I", "ı").lower())
+            if len(et) >= 2 and not et.isdigit() and et not in gorulen:
+                gorulen.add(et)
+                temiz.append("#" + et)
+    return temiz[:en_fazla]
+
+
 def etiketli_metin(metin, etiketler):
-    etiketler = [e if e.startswith("#") else f"#{e}" for e in (etiketler or []) if e]
-    return (metin.strip() + ("\n\n" + " ".join(etiketler[:30]) if etiketler else "")).strip()
+    etiketler = etiketleri_duzenle(etiketler)
+    return (metin.strip() + ("\n\n" + " ".join(etiketler) if etiketler else "")).strip()
 
 
 def uret_bir(motor, hesap, plan, zaman):

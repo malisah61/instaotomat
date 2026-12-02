@@ -61,6 +61,26 @@ export class GitHub {
     }
   }
 
+  /** İkili dosya yükler (base64 içerik). */
+  async dosyaYaz(yol, b64, mesaj) {
+    let sha;
+    try {
+      sha = (await this.istek(`contents/${yol}?ref=main`)).sha;
+    } catch (e) {
+      if (e.durum !== 404) throw e;
+    }
+    await this.istek(`contents/${yol}`, { method: 'PUT', body: JSON.stringify({ message: mesaj, content: b64, branch: 'main', ...(sha ? { sha } : {}) }) });
+  }
+
+  /** Dosyayı yetkili olarak indirir (gizli repo), Blob döner. */
+  async blob(yol) {
+    const r = await fetch(`${API}/repos/${this.repo}/contents/${yol}?ref=main`, {
+      headers: { Authorization: `Bearer ${this.token}`, Accept: 'application/vnd.github.raw' }, cache: 'no-store',
+    });
+    if (!r.ok) throw new Error(`GitHub ${r.status}`);
+    return r.blob();
+  }
+
   async sil(yol, mesaj) {
     const { sha } = await this.jsonOku(yol);
     if (!sha) return;

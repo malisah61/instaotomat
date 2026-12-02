@@ -174,9 +174,10 @@ def uret_bir(motor, hesap, plan, zaman):
         sureler = sahne_sureleri([y for _, y in kareler], float(hesap.get("reels_sure", 30)))
         sure = sum(sureler) - (len(kareler) - 1) * 0.5
         tarif, ruh = muzik_tarifi(hesap, plan)
-        muzik_yolu, kaynak = muzik_hazirla(tarif, ruh, sure,
-                                           klasor / "muzik.mp3", seed)
-        g["muzik"] = {"kaynak": kaynak, "tarif": tarif, "ruh": ruh}
+        muzik_yolu, kaynak = muzik_hazirla(tarif, ruh, sure, klasor / "muzik.mp3", seed, hesap)
+        g["muzik"] = {"kaynak": kaynak, "tarif": "" if kaynak.startswith("Müzik kütüphanesi") else tarif, "ruh": ruh}
+        if kaynak.startswith("Müzik kütüphanesi: "):
+            g["muzik"]["dosya"] = kaynak.split(": ", 1)[1]
         video = reels_videosu(kareler, klasor / "reels.mp4", muzik=muzik_yolu, sureler=sureler)
         Path(muzik_yolu).unlink(missing_ok=True)  # müzik videonun içinde; ayrı dosya repoyu şişirmesin
         kapak = gonderi_gorseli(kareler[0][0], plan.get("ekran_yazisi", ""), (1080, 1920))

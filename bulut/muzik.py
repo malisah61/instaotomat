@@ -213,8 +213,77 @@ def yapay_zeka_muzigi(aciklama, sure, hedef, seed=-1):
     return hedef
 
 
-def muzik_hazirla(aciklama, ruh, sure, hedef, seed=0):
-    """Önce yapay zekâ müziği, olmazsa kod bestesi. (dosya yolu, kaynak) döner."""
+KUTUPHANE_REPO = "instaotomat-muzik"  # GİZLİ repo: Pixabay vb. dosyaları herkese açık dağıtmamak için
+KUTUPHANE_YOL = "kutuphane"
+SES_UZANTI = (".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac", ".opus")
+
+
+def _gh(yol, pat, ham=False):
+    import json
+    import urllib.request
+    req = urllib.request.Request(f"https://api.github.com/repos/{yol}", headers={
+        "Authorization": f"Bearer {pat}",
+        "Accept": "application/vnd.github.raw" if ham else "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        veri = r.read()
+    return veri if ham else json.loads(veri)
+
+
+def kutuphaneden(sure, hedef, seed=0, sahip=None, kullanilan=()):
+    """Gizli müzik kütüphanesinden rastgele parça seçer, rastgele bir yerinden süre kadar keser (yumuşak giriş/çıkış).
+    Kütüphane yok/boşsa None döner."""
+    import os
+    import subprocess
+    from pathlib import Path
+
+    from ortak import sirlar
+    pat = sirlar().get("GH_PAT", "")
+    sahip = sahip or os.environ.get("GITHUB_REPOSITORY", "malisah61/instaotomat").split("/")[0]
+    if not pat:
+        return None
+    try:
+        liste = _gh(f"{sahip}/{KUTUPHANE_REPO}/contents/{KUTUPHANE_YOL}", pat)
+    except Exception as e:  # noqa — repo yoksa ya da boşsa
+        print(f"müzik kütüphanesi okunamadı: {str(e)[:150]}", flush=True)
+        return None
+    dosyalar = [d for d in liste if d.get("type") == "file" and d["name"].lower().endswith(SES_UZANTI)]
+    if not dosyalar:
+        return None
+    r = random.Random(seed)
+    tazeler = [d for d in dosyalar if d["name"] not in kullanilan] or dosyalar  # yakında kullanılanları tekrar etme
+    secilen = r.choice(tazeler)
+    ham = Path(str(hedef) + ".kaynak" + Path(secilen["name"]).suffix)
+    ham.write_bytes(_gh(f"{sahip}/{KUTUPHANE_REPO}/contents/{KUTUPHANE_YOL}/{secilen['path'].split('/')[-1]}", pat, ham=True))
+    try:
+        uzunluk = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                        str(ham)], capture_output=True, text=True).stdout.strip() or 0)
+    except ValueError:
+        uzunluk = 0
+    bas = r.uniform(0, max(0.0, min(uzunluk - sure - 1, uzunluk * 0.4))) if uzunluk > sure + 2 else 0
+    cikti = Path(hedef).with_suffix(".m4a")
+    filtre = f"afade=t=in:d=1.2,afade=t=out:st={max(0, sure - 2):.2f}:d=2"
+    if uzunluk and uzunluk < sure:  # kısa parça: döngüyle uzat
+        komut = ["ffmpeg", "-y", "-v", "error", "-stream_loop", "-1", "-i", str(ham), "-t", f"{sure:.2f}"]
+    else:
+        komut = ["ffmpeg", "-y", "-v", "error", "-ss", f"{bas:.2f}", "-i", str(ham), "-t", f"{sure:.2f}"]
+    subprocess.run(komut + ["-af", filtre, "-c:a", "aac", "-b:a", "160k", str(cikti)], check=True)
+    ham.unlink(missing_ok=True)
+    return cikti, secilen["name"]
+
+
+def son_kullanilanlar(hesap_adi, adet=5):
+    from ortak import gonderiler
+    isimler = [(g.get("muzik") or {}).get("dosya") for g in gonderiler(hesap_adi)]
+    return {i for i in isimler[-adet:] if i}
+
+
+def muzik_hazirla(aciklama, ruh, sure, hedef, seed=0, hesap=None):
+    """Sıra: gizli müzik kütüphanesi (hesapta kapatılmadıysa) → yapay zekâ (ACE-Step) → kod bestesi.
+    (dosya yolu, kaynak[, dosya adı]) döner."""
+    if hesap is None or hesap.get("kutuphane", True):
+        k = kutuphaneden(sure + 1, hedef, seed, kullanilan=son_kullanilanlar(hesap["ad"]) if hesap else ())
+        if k:
+            return k[0], f"Müzik kütüphanesi: {k[1]}"
     yol = yapay_zeka_muzigi(aciklama, sure + 1, hedef, seed) if aciklama else None
     if yol:
         return yol, "ACE-Step (yapay zekâ)"

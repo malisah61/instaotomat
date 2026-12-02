@@ -256,6 +256,35 @@ class AyetTest(GeciciVeri):
             uret.uret_bir(SahteMotor(), ortak.hesaplar()[0], {"tur": "gorsel", "ayet": "2:153", "sahneler": [{"tarif": "a"}]}, None)
 
 
+
+class KutuphaneTest(GeciciVeri):
+    def test_kutuphaneden_secer_ve_keser(self):
+        import muzik
+        kaynak = self.t / "kaynak.wav"
+        muzik.besteleyici("sakin", 40, kaynak, 1)
+        os.environ["SIRLAR"] = json.dumps({"GH_PAT": "x"})
+
+        def sahte(yol, pat, ham=False):
+            if ham:
+                return kaynak.read_bytes()
+            return [{"type": "file", "name": "ney1.wav", "path": "kutuphane/ney1.wav"},
+                    {"type": "file", "name": "notlar.txt", "path": "kutuphane/notlar.txt"}]
+        eski, muzik._gh = muzik._gh, sahte
+        try:
+            yol, ad = muzik.kutuphaneden(12, self.t / "m.mp3", seed=3)
+            self.assertEqual(ad, "ney1.wav")
+            import subprocess
+            sure = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(yol)],
+                                        capture_output=True, text=True).stdout)
+            self.assertAlmostEqual(sure, 12, delta=0.3)
+            y, k = muzik.muzik_hazirla("", "sakin", 10, self.t / "n.mp3", 1, {"ad": "kafe"})
+            self.assertTrue(k.startswith("Müzik kütüphanesi"))
+            y, k = muzik.muzik_hazirla("", "sakin", 10, self.t / "o.mp3", 1, {"ad": "kafe", "kutuphane": False})
+            self.assertTrue(k.startswith("kod bestesi"))
+        finally:
+            muzik._gh = eski
+
+
 if __name__ == "__main__":
     unittest.main()
 

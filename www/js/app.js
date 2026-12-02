@@ -221,10 +221,13 @@ function uret() {
       <p class="not">Yapay zekâ fikirleri ve metinleri yazar, görseller Sprite Atölye'de çizilir, Reels videosu otomatik kurgulanır.
       Gönderi başına 2-6 dakika sürer. Bitince Taslaklar'a düşer. Her gece 03:00'te boş saatler için kendiliğinden de üretir.</p>
     </div>
+    <h2>Müzik kütüphanesi</h2>
+    <div id="kutuphane" class="kart"><p class="not">Yükleniyor…</p></div>
     <h2>İçerik stratejisi</h2>
     <div id="strateji" class="kart"><p class="not">Yükleniyor…</p></div>
     <h2>Son iş sonucu</h2><div id="son-is" class="kart"><p class="not">Yükleniyor…</p></div>
     <h2>Son bulut işleri</h2><div id="isler" class="kart"><p class="not">Yükleniyor…</p></div>`;
+  kutuphaneGoster();
   $('#u-hesap').onchange = stratejiGoster;
   stratejiGoster();
   $('#u-basla').onclick = (e) => is(e.target, async () => {
@@ -235,6 +238,81 @@ function uret() {
     setTimeout(isleriGoster, 3000);
   });
   isleriGoster();
+}
+
+const MUZIK_REPO = 'instaotomat-muzik';
+const MUZIK_KLASOR = 'kutuphane';
+
+function muzikGh() {
+  return new GitHub(durum.gh.token, `${durum.gh.repo.split('/')[0]}/${MUZIK_REPO}`);
+}
+
+async function kutuphaneGoster() {
+  const kutu = $('#kutuphane');
+  if (!kutu) return;
+  const mg = muzikGh();
+  let repoVar = true;
+  let dosyalar = [];
+  try {
+    await mg.istek('');
+    dosyalar = (await mg.liste(MUZIK_KLASOR)).filter((d) => d.type === 'file' && /\.(mp3|wav|m4a|aac|ogg|flac|opus)$/i.test(d.name));
+  } catch (e) {
+    if (e.durum === 404) repoVar = false; else return (kutu.innerHTML = `<p class="not">Okunamadı: ${kacis(e.message)}</p>`);
+  }
+  if (!repoVar) {
+    kutu.innerHTML = `<p class="not">Kütüphane için önce GitHub'da <b>gizli (Private)</b> bir repo aç: adı <code>${MUZIK_REPO}</code>.
+      Pixabay gibi sitelerden indirilen müzikler herkese açık yerde dağıtılamadığı için gizli olmalı.</p>
+      <div class="satir"><a class="d" style="text-align:center;text-decoration:none" href="https://github.com/new?name=${MUZIK_REPO}&visibility=private" target="_blank">Gizli repoyu aç</a>
+      <button class="d" id="k-yenile">Açtım, yenile</button></div>`;
+    $('#k-yenile').onclick = kutuphaneGoster;
+    return;
+  }
+  kutu.innerHTML = `<p class="not">Reels'ler müziği önce buradan seçer (rastgele parça, rastgele bölüm; son kullanılanları tekrarlamaz).
+      Boşsa yapay zekâ besteler. Yalnızca kullanım izni olan müzik yükle (ör. Pixabay, kendi kaydın).</p>
+    ${dosyalar.map((d) => `<div class="ust" data-yol="${kacis(d.path)}" data-sha="${d.sha}">
+        <span>🎵 ${kacis(d.name)} <span class="kucuk">${(d.size / 1048576).toFixed(1)} MB</span></span>
+        <span><button class="d k-dinle" style="padding:4px 10px">▶</button> <button class="d kotu k-sil" style="padding:4px 10px">Sil</button></span></div>`).join('')
+      || '<p class="not">Henüz müzik yok.</p>'}
+    <audio id="k-oynat" controls style="width:100%;display:none;margin-top:8px"></audio>
+    <label class="d ana" style="display:block;text-align:center;margin-top:10px">Müzik yükle
+      <input type="file" id="k-dosya" accept="audio/*" multiple style="display:none"></label>`;
+  kutu.querySelectorAll('.k-dinle').forEach((b) => {
+    b.onclick = () => is(b, async () => {
+      const a = $('#k-oynat');
+      a.src = URL.createObjectURL(await mg.blob(b.closest('[data-yol]').dataset.yol));
+      a.style.display = 'block';
+      a.play();
+    });
+  });
+  kutu.querySelectorAll('.k-sil').forEach((b) => {
+    b.onclick = () => is(b, async () => {
+      const el = b.closest('[data-yol]');
+      if (!confirm('Bu müzik kütüphaneden silinsin mi?')) return;
+      await mg.istek(`contents/${el.dataset.yol}`, { method: 'DELETE', body: JSON.stringify({ message: 'Müzik silindi', sha: el.dataset.sha, branch: 'main' }) });
+      kutuphaneGoster();
+    });
+  });
+  $('#k-dosya').onchange = async (e) => {
+    const liste = [...e.target.files];
+    for (const f of liste) {
+      if (f.size > 25 * 1048576) { bildir(`${f.name}: 25 MB'tan büyük, atlandı`); continue; }
+      bildir(`Yükleniyor: ${f.name}`, 60000);
+      const b64 = await new Promise((ok, hata) => {
+        const r = new FileReader();
+        r.onload = () => ok(String(r.result).split(',')[1]);
+        r.onerror = hata;
+        r.readAsDataURL(f);
+      });
+      const ad = f.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || `muzik-${Date.now()}.mp3`;
+      try {
+        await mg.dosyaYaz(`${MUZIK_KLASOR}/${ad}`, b64, `Müzik eklendi: ${ad}`);
+      } catch (err) {
+        bildir(`${f.name} yüklenemedi: ${err.message}`, 8000);
+      }
+    }
+    bildir(`${liste.length} dosya işlendi`);
+    kutuphaneGoster();
+  };
 }
 
 async function stratejiGoster() {
@@ -361,6 +439,7 @@ function hesapFormu(h = {}) {
     <div class="gunler">${GUNLER.map((g, i) => `<label><input type="checkbox" value="${i}" ${gunler.includes(i) ? 'checked' : ''}>${g}</label>`).join('')}</div>
     <label>Reels oranı: <b id="h-oran-yaz">${Math.round((h.reels_orani ?? 0.3) * 100)}%</b></label>
     <input id="h-oran" type="range" min="0" max="100" step="10" value="${Math.round((h.reels_orani ?? 0.3) * 100)}">
+    <div class="onay"><input type="checkbox" id="h-kutuphane" ${h.kutuphane === false ? '' : 'checked'}><label for="h-kutuphane" style="margin:0">Reels'te önce müzik kütüphanesini kullan</label></div>
     <div class="onay"><input type="checkbox" id="h-insan" ${h.insan_yok === false ? '' : 'checked'}><label for="h-insan" style="margin:0">Görsellerde insan yüzü olmasın (önerilir)</label></div>
     <div class="onay"><input type="checkbox" id="h-oto-p" ${h.otomatik_paylas ? 'checked' : ''}><label for="h-oto-p" style="margin:0">Taslakları onay beklemeden paylaş</label></div>
     <div class="onay"><input type="checkbox" id="h-oto-c" ${h.otomatik_cevap ? 'checked' : ''}><label for="h-oto-c" style="margin:0">Yorumlara onay beklemeden cevap ver</label></div>
@@ -475,6 +554,7 @@ async function hesapKaydet(eski) {
     reels_orani: Number($('#h-oran').value) / 100,
     otomatik_paylas: $('#h-oto-p').checked, otomatik_cevap: $('#h-oto-c').checked,
     insan_yok: $('#h-insan').checked,
+    kutuphane: $('#h-kutuphane').checked,
     ilham_hesaplar: $('#h-ilham').value.trim(),
     muzik_tarzi: $('#h-muzik').value.trim(),
     reels_sure: Math.max(10, Math.min(60, Number($('#h-sure').value) || 30)),

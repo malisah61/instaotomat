@@ -351,6 +351,8 @@ function hesapFormu(h = {}) {
     <textarea id="h-bilgiler" style="min-height:60px">${kacis(h.bilgiler)}</textarea>
     <label>Görsel tarzı</label>
     <select id="h-stil">${Object.entries(STILLER).map(([k, v]) => `<option value="${k}" ${h.stil === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <label>Reels müzik tarzı (isteğe bağlı)</label>
+    <input id="h-muzik" value="${kacis(h.muzik_tarzi)}" placeholder="tasavvufi, ney ağırlıklı  /  lo-fi piyano  /  akustik gitar">
     <label>Paylaşım saatleri (virgülle)</label><input id="h-saatler" value="${kacis((h.saatler || ['12:30', '20:00']).join(', '))}">
     <label>Paylaşım günleri</label>
     <div class="gunler">${GUNLER.map((g, i) => `<label><input type="checkbox" value="${i}" ${gunler.includes(i) ? 'checked' : ''}>${g}</label>`).join('')}</div>
@@ -470,6 +472,7 @@ async function hesapKaydet(eski) {
     otomatik_paylas: $('#h-oto-p').checked, otomatik_cevap: $('#h-oto-c').checked,
     insan_yok: $('#h-insan').checked,
     ilham_hesaplar: $('#h-ilham').value.trim(),
+    muzik_tarzi: $('#h-muzik').value.trim(),
   };
   if (!hesap.konu) throw new Error('Hesabın ne hakkında olduğunu yaz — içerik buna göre üretilir');
   const d = await durum.gh.guncelle('veri/hesaplar.json', (v) => {

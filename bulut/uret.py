@@ -43,7 +43,8 @@ Her gönderi için şu alanlar:
 - "ekran_yazisi": görselin üstüne en fazla 8 kelimelik çarpıcı Türkçe başlık (alıntı/söz ise kısa hali; gerekmiyorsa "")
 - "muzik": (yalnızca reels) arka plan müziği için İNGİLİZCE kısa tarif: tür, enstrümanlar, ruh hâli, tempo
   (ör. "warm lo-fi piano with soft strings, peaceful, 70 bpm"); sözsüz (instrumental). İçeriğin duygusuna uysun.
-- "muzik_ruh": (yalnızca reels) şunlardan biri: sakin, duygusal, umutlu, enerjik, gizemli, huzur
+- "muzik_ruh": (yalnızca reels) şunlardan biri: sakin, duygusal, umutlu, enerjik, gizemli, huzur, tasavvuf
+  {muzik_kurali}
 - "sahneler": gorsel: 1, carousel: 3-5, reels: 3-5 sahne. Reels'te 1. sahnenin yazısı merak uyandıran kanca olsun.
   Her sahne: {{"tarif": "İNGİLİZCE SDXL istemi", "yazi": "en fazla 7 kelimelik Türkçe ekran yazısı (carousel ve reels için)"}}
   SDXL istemi kuralları: virgülle ayrılmış, ayrıntılı: ana konu, ortam, ışık (golden hour, soft window light vb.),
@@ -94,7 +95,9 @@ def planla(llm, hesap, turler, konu="", strateji_metni=""):
         onceki="\n".join(f"- {f}" for f in onceki if f) or "(yok)",
         adet=len(turler), turler=", ".join(turler),
         strateji=strateji_metni or "(araştırma verisi yok — sektör bilgini kullan)",
-        insan_kurali=INSAN_YOK if hesap.get("insan_yok", True) else "")
+        insan_kurali=INSAN_YOK if hesap.get("insan_yok", True) else "",
+        muzik_kurali=(f"Hesabın müzik tarzı ZORUNLU: {hesap['muzik_tarzi']} — müzik tarifini bu tarzda yaz."
+                      if hesap.get("muzik_tarzi") else ""))
     d = llm.json_sor(SISTEM, istem)
     liste = d.get("gonderiler", d) if isinstance(d, dict) else d
     if not isinstance(liste, list) or not liste:
@@ -102,6 +105,21 @@ def planla(llm, hesap, turler, konu="", strateji_metni=""):
     for i, g in enumerate(liste[:len(turler)]):
         g["tur"] = turler[i]
     return liste[:len(turler)]
+
+
+TASAVVUF_MUZIK = ("Turkish Sufi music, solo ney reed flute lead with breathy expressive phrasing, makam Hicaz, "
+                  "soft bendir frame drum, gentle oud and kanun, warm drone, meditative, spiritual, slow, instrumental")
+
+
+def muzik_tarifi(hesap, plan):
+    """Hesabın müzik tarzı tasavvuf/ney ise ACE-Step tarifinin başına sabit tasavvuf tarifi eklenir."""
+    tarz = (hesap.get("muzik_tarzi") or "").lower()
+    tarif, ruh = plan.get("muzik", ""), plan.get("muzik_ruh", "sakin")
+    if any(k in tarz for k in ("ney", "tasavvuf", "sufi", "mevlevi", "ilahi")):
+        return f"{TASAVVUF_MUZIK}, {tarif}".strip(", "), "tasavvuf"
+    if tarz and tarz not in tarif.lower():
+        tarif = f"{tarz}, {tarif}".strip(", ")
+    return tarif, ruh
 
 
 def etiketli_metin(metin, etiketler):
@@ -131,9 +149,10 @@ def uret_bir(motor, hesap, plan, zaman):
             png = motor.ciz(s["tarif"] + ek, 704, 1216, stil, seed + i, insan_yok=hesap.get("insan_yok", True))
             kareler.append((png, s.get("yazi", "")))
         sure = len(kareler) * 3.5 - (len(kareler) - 1) * 0.5
-        muzik_yolu, kaynak = muzik_hazirla(plan.get("muzik", ""), plan.get("muzik_ruh", "sakin"), sure,
+        tarif, ruh = muzik_tarifi(hesap, plan)
+        muzik_yolu, kaynak = muzik_hazirla(tarif, ruh, sure,
                                            klasor / "muzik.mp3", seed)
-        g["muzik"] = {"kaynak": kaynak, "tarif": plan.get("muzik", ""), "ruh": plan.get("muzik_ruh", "")}
+        g["muzik"] = {"kaynak": kaynak, "tarif": tarif, "ruh": ruh}
         video = reels_videosu(kareler, klasor / "reels.mp4", muzik=muzik_yolu)
         Path(muzik_yolu).unlink(missing_ok=True)  # müzik videonun içinde; ayrı dosya repoyu şişirmesin
         kapak = gonderi_gorseli(kareler[0][0], plan.get("ekran_yazisi", ""), (1080, 1920))

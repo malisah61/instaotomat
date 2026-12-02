@@ -22,7 +22,7 @@ RUH = {
     "gizemli":  dict(kok=50, mod="minor", bpm=60, akor=[0, 1, 5, 4], arp=0.4, vurus=False),
     "huzur":    dict(kok=53, mod="major", bpm=62, akor=[0, 3, 0, 4], arp=0.4, vurus=False),
 }
-ESANLAM = {"huzurlu": "huzur", "dingin": "sakin", "hüzünlü": "duygusal", "duygulu": "duygusal", "neşeli": "umutlu",
+ESANLAM = {"ney": "tasavvuf", "sufi": "tasavvuf", "tasavvufi": "tasavvuf", "mevlevi": "tasavvuf", "huzurlu": "huzur", "dingin": "sakin", "hüzünlü": "duygusal", "duygulu": "duygusal", "neşeli": "umutlu",
            "mutlu": "umutlu", "coşkulu": "enerjik", "hareketli": "enerjik", "mistik": "gizemli", "manevi": "huzur"}
 OLCEK = {"major": [0, 2, 4, 5, 7, 9, 11], "minor": [0, 2, 3, 5, 7, 8, 10]}
 
@@ -82,8 +82,71 @@ def _yanki(s, gecikmeler=(0.137, 0.211, 0.293, 0.367), geri=0.45, karisim=0.35):
     return out
 
 
+HICAZ = [0, 1, 4, 5, 7, 8, 10, 12]  # Re Hicaz: Re Mi♭ Fa♯ Sol La Si♭ Do Re (12 ton yaklaşımı)
+
+
+def _ney(f, sure, rng):
+    """Ney benzeri ses: nefes gürültüsü + yumuşak temel ton + geç başlayan vibrato."""
+    n = int(sure * SR)
+    t = np.arange(n) / SR
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - 0.35) / 0.4, 0, 1)
+    faz = 2 * np.pi * np.cumsum(f * vib) / SR
+    ton = np.sin(faz) + 0.32 * np.sin(2 * faz) + 0.12 * np.sin(3 * faz)
+    spektrum = np.fft.rfft(rng.standard_normal(n))
+    frek = np.fft.rfftfreq(n, 1 / SR)
+    spektrum *= np.exp(-((frek - f) / (f * 0.35)) ** 2) + 0.15 * np.exp(-((frek - 2 * f) / (f * 0.5)) ** 2)  # perde çevresi
+    gurultu = np.fft.irfft(spektrum, n)
+    gurultu /= np.sqrt(np.mean(gurultu ** 2)) + 1e-9
+    nefes = 0.18 * gurultu
+    z = _zarf(n, min(0.25, sure / 3), min(0.45, sure / 2.5))
+    return (ton * 0.8 + nefes) * z
+
+
+def _tasavvuf(sure, hedef, seed):
+    rng = np.random.default_rng(seed)
+    r = random.Random(seed)
+    kok = 62  # Re
+    toplam = int((sure + 2) * SR)
+    mix = np.zeros(toplam)
+    t = np.arange(toplam) / SR
+    # dem (drone): Re + La, yavaşça nefes alır
+    mix += 0.16 * (np.sin(2 * np.pi * _hz(kok - 24) * t) + 0.6 * np.sin(2 * np.pi * _hz(kok - 17) * t)) * (0.8 + 0.2 * np.sin(2 * np.pi * 0.07 * t))
+    # bendir: ağır usul, iki vuruşta bir yumuşak düm
+    vur = 60 / 58
+    k = 0.0
+    while k < sure + 1:
+        b = int(k * SR)
+        v = _vurus(0.6) * (0.35 if int(k / vur) % 4 == 0 else 0.18)
+        mix[b:b + len(v)] += v[:max(0, toplam - b)]
+        k += vur * 2
+    # ney taksimi: Hicaz dizisinde, uzun notalar, aşağı doğru çözülen cümleler
+    zaman, derece = 0.6, r.choice([4, 5, 7])
+    while zaman < sure - 0.5:
+        uzunluk = r.choice([0.9, 1.3, 1.8, 2.6])
+        f = _hz(kok + HICAZ[derece % len(HICAZ)] + (12 if derece >= len(HICAZ) else 0))
+        nota = _ney(f, min(uzunluk, sure - zaman), rng) * 0.42
+        b = int(zaman * SR)
+        mix[b:b + len(nota)] += nota[:max(0, toplam - b)]
+        zaman += uzunluk + r.choice([0.0, 0.1, 0.35])
+        derece = max(0, min(len(HICAZ) + 2, derece + r.choice([-1, -1, -2, 1, 0, 2])))
+        if r.random() < 0.15:
+            zaman += 0.8  # nefes arası
+    mix = _yanki(mix, gecikmeler=(0.19, 0.27, 0.41, 0.53), geri=0.55, karisim=0.5)
+    mix = mix[:int(sure * SR)] * _zarf(int(sure * SR), 1.5, 2.5)
+    mix = mix / (np.max(np.abs(mix)) + 1e-9) * 0.8
+    stereo = np.stack([mix, np.roll(mix, int(0.015 * SR))], axis=1)
+    with wave.open(str(hedef), "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((stereo * 32767).astype("<i2").tobytes())
+    return hedef
+
+
 def besteleyici(ruh, sure, hedef, seed=0):
     ruh = ESANLAM.get(str(ruh).lower(), str(ruh).lower())
+    if ruh == "tasavvuf":
+        return _tasavvuf(sure, hedef, seed)
     p = RUH.get(ruh, RUH["sakin"])
     rng = np.random.default_rng(seed)
     r = random.Random(seed)

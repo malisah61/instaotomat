@@ -292,7 +292,7 @@ class EtiketTest(unittest.TestCase):
         self.assertEqual(uret.etiketleri_duzenle("#tövbe #rahmet"), ["#tövbe", "#rahmet"])
         self.assertEqual(uret.etiketleri_duzenle("tövbe, iç huzur"), ["#tövbe", "#içhuzur"])
         self.assertEqual(uret.etiketleri_duzenle(["#İman", "#iman", "Sabır"]), ["#iman", "#sabır"])
-        self.assertNotIn("#t", uret.etiketli_metin("x", "#tövbe"))
+        self.assertTrue(uret.etiketli_metin("x", "#tövbe").endswith("\n\n#tövbe"))
 
     def test_turkce_sure_adi(self):
         import ayet

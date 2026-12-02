@@ -2,7 +2,7 @@ name: Müzik motoru
 
 # ACE-Step 1.5 müzik motorunu Modal'a kurar ve bir deneme müziği üretir.
 # Gerekli secret'lar: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET (Sprite Atölye'deki ile aynı Modal hesabı).
-# Sonuç veri/muzik_durumu.json'a yazılır (uygulamada görünür). Yeniden kurmak için bu dosyada küçük bir değişiklik yeter.
+# Sonuç veri/muzik_durumu.json'a yazılır (uygulamada görünür). Yeniden kurmak için bu dosyada küçük bir değişiklik yeter (son: Modal anahtarları instaotomat repoya eklendi).
 on:
   push:
     branches: [main]

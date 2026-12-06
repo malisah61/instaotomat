@@ -1,123 +1,107 @@
 {
-  "zaman": "2026-12-01T23:01:44.147297+03:00",
+  "zaman": "2026-12-06T11:53:51.978901+03:00",
   "strateji": {
-    "ozet": "Hesap yeni olduğu için kendi verisi yok; strateji arama otomatik tamamlama ve sektör bilgisine dayanıyor. 'Kısa, anlamlı, aşk' temalı alıntılar ve 'wattpad/klasik' kitap önerileri en yüksek arama hacmini gösteriyor. Görsel estetik (Pinterest tarzı) ve Reels formatı öne çıkıyor. Türkiye gündemi konuyla doğrudan bağlantılı değil, zorlamamalı. Hashtag araştırması kapalı olduğu için etiketler sektör bilgisiyle önerildi.",
+    "ozet": "Hesap manevi içerikte doğru yönde ama etkileşim neredeyse sıfır (1 beğeni, 0 yorum) — sorun konu değil, dağıtım ve kanca. Yunus Emre ve Anadolu dervişliği Google/YouTube'da gerçek arama hacmine sahip (şiirler, ilahiler, zikir, hayatı), yani talep var. Sinematik dikey görsel güçlü bir görsel dil ama tek başına keşfete çıkmaz; metin/ayet kancası ve ses (ilahi/zikir) ile birleştirilmeli. Türkiye gündemi (hamsi, hava durumu, aile arasında) konuya zorlanmamalı; sadece 'aile arasında' ve mevsimsel kış atmosferi doğal köprü olur. Önümüzdeki 14 günde kesin bildiğim özel gün yok; Yılbaşı (31 Aralık) yaklaşıyor ama hesaba uygun değil, kullanılmamalı.",
     "temalar": [
-      "Kısa ve anlamlı aşk alıntıları",
-      "Klasik edebiyattan vurucu sözler",
-      "Wattpad tarzı popüler kitap alıntıları",
-      "Pinterest estetiğinde görselli alıntılar",
-      "Kitap önerileri (roman, genç, sürükleyici)",
-      "Duygusal/özlü sözler (ağır, anlamlı)",
-      "Edebiyat sözleri (kısa, resimli)"
+      "Yunus Emre şiirleri + sinematik doğa görüntüsü (sesli okuma)",
+      "Dervişin gönül dünyası: tevazu ve sabır sembolleri (odun taşıma, yamalı hırka)",
+      "Zikir/ilahi eşliğinde sakin manevi atmosfer (uyku/huzur odaklı)",
+      "Anadolu erenleri ve dergah hayatı mini anlatıları",
+      "Tevbe ve umut: ayet + görsel eşleştirmesi (mevcut en iyi gönderinin devamı)",
+      "Şafak/sis ormanında yürüyüş — 'günün niyeti' formatı",
+      "Sade yaşam ve şükür: 13. yüzyıl sadeliğinden bugüne köprü"
     ],
     "kancalar": [
-      "Bu cümleyi okuduğunda aklına kim geldi?",
-      "Yılın en çok altı çizilen satırı:",
-      "Bir kitap bitti ama bu cümle bitmedi:",
-      "Gece 3'te uyandıran alıntı:",
-      "Kimseye söyleyemediğin şeyi bu kitap söyledi:"
+      "Bir derviş neden sırtında odun taşır? Sebebi sandığınız gibi değil…",
+      "Yunus Emre'nin şu dizesi gününüze yön verecek:",
+      "Sabahın ilk ışığında bir niyet: bugün neyi bırakacaksın?",
+      "700 yıl önce bir Anadolu dergahında sabah böyle başlardı…",
+      "Gönlün ağırlaştığında şu üç kelimeyi hatırla:"
     ],
     "formatlar": {
-      "Reels": "Duygusal alıntılar ve kitap önerileri için yüksek erişim; yavaş zoom + müzik + metin.",
-      "Carousel": "Kitap önerileri listeleri ve çoklu alıntılar için ideal; kaydetme oranı yüksek.",
-      "Tek görsel": "Kısa ve vurucu alıntılar için hızlı tüketim; Pinterest tarzı estetik şart."
+      "Reels": "Yunus Emre şiir okuması, ilahi/zikir, sinematik doğa yürüyüşü — ses kritik, ilk 1 sn'de görüntü + altyazı kancası",
+      "carousel": "Ayet/şiir + açıklama, 'dervişin gönül dünyası' serisi, adım adım tefekkür soruları — kaydetme odaklı",
+      "tek görsel": "Günlük niyet/şükür sözü, sade manzara + tek cümle — düşük maliyetli, hikaye (story) ile desteklenmeli"
     },
     "etiketler": {
       "genis": [
-        "#kitap",
-        "#alıntı",
-        "#sözler",
-        "#edebiyat"
+        "#yunusemre",
+        "#maneviyat",
+        "#huzur",
+        "#anadolu"
       ],
       "orta": [
-        "#kitapalıntıları",
-        "#kitapönerileri",
-        "#güzelsözler",
-        "#edebiyatsözleri",
-        "#alıntısözler",
-        "#kitapsever"
+        "#yunusemreşiirleri",
+        "#ilahi",
+        "#zikir",
+        "#derviş",
+        "#tefekkür",
+        "#sükunet"
       ],
       "nis": [
-        "#wattpadkitap",
-        "#klasikkitap",
-        "#kitapkurdu",
-        "#resimli sözler",
-        "#anlamlısözler",
-        "#kitapönerisi"
+        "#anadoludervişleri",
+        "#dergah",
+        "#gönüldünyası",
+        "#maneviatmosfer",
+        "#sabahniyeti",
+        "#tevazu"
       ]
     },
-    "ozel_gunler": [
-      {
-        "tarih": "2026-12-10",
-        "gun": "Dünya İnsan Hakları Günü",
-        "fikir": "Özgürlük ve insan hakları temalı edebi alıntılar (ör. Victor Hugo, Sabahattin Ali)."
-      },
-      {
-        "tarih": "2026-12-24",
-        "gun": "Noel Arifesi (Türkiye'de yaygın değil, ancak kış temalı içerik için kullanılabilir)",
-        "fikir": "Kış/kar temalı kitap alıntıları ve sıcak içecek eşliğinde okuma önerileri."
-      },
-      {
-        "tarih": "2026-12-31",
-        "gun": "Yılbaşı Gecesi",
-        "fikir": "Yeni yıl için kitap hedefleri, yılın en iyi alıntıları derlemesi."
-      }
-    ],
-    "gorsel_yonu": "Sıcak tonlar (kahverengi, krem, bordo), doğal ışık, açık kitap sayfaları, kahve fincanı, kurutulmuş çiçekler, minimalist masa üstü düzenlemeleri, yağmurlu pencere manzarası. İnsan yüzü olmadan el ve kitap detayları.",
+    "ozel_gunler": [],
+    "gorsel_yonu": "Sisli meşe ormanı, şafakta altın huzmeler, taş-ahşap dergah silüeti, yamalı yün hırka ve keçe külah detayları (yüz yok, sırt/el/ayak odaklı), odun demeti, toprak ve ahşap dokular, sıcak kehribar-altın tonlar + soğuk sis mavisi kontrastı, sakin ve yavaş kamera hareketi.",
     "kacin": [
-      "Gündemle zoraki bağlantı kurmak (spor, siyaset vb.)",
-      "Çok uzun ve okunaksız metinler",
-      "Aşırı filtreli, yapay görseller"
+      "Türkiye gündemini (hamsi, hava durumu, magazin) zorla manevi içeriğe bağlamak",
+      "Yüzü görünen, kostüm gibi duran derviş tasvirleri — otantiklik hissini bozar",
+      "Sadece görsele güvenip ses/altyazı ve kanca metni olmadan paylaşmak"
     ],
     "trend_fikirler": [
       {
-        "fikir": "Kısa ve anlamlı aşk alıntıları serisi (Reels)",
-        "veri": "Google 'kitap alıntıları' otomatik tamamlamada 'aşk' ve 'kısa' en çok geçenler."
+        "fikir": "Reels: 'Yunus Emre şiirleri' aramasına birebir cevap — sinematik orman görüntüsü üzerine Yunus Emre dizesi sesli okuma + altyazı.",
+        "veri": "Google 'Yunus Emre' otomatik tamamlama: yunus emre şiirleri; YouTube: yunus emre şiirleri"
       },
       {
-        "fikir": "Wattpad tarzı popüler kitap alıntıları (carousel)",
-        "veri": "YouTube 'kitap alıntıları' aramalarında 'wattpad' ilk sırada."
+        "fikir": "Reels: Zikir/ilahi eşliğinde 30 sn'lik sakin dergah sabahı — 'manevi frekans/müzik dinle' arayan kitleye yönelik.",
+        "veri": "YouTube 'manevi atmosfer': manevi müzik dinle, manevi frekans; YouTube 'Yunus Emre': yunus emre zikir, yunus emre ilahileri"
       },
       {
-        "fikir": "Klasik edebiyattan vurucu sözler (tek görsel + uzun metin)",
-        "veri": "YouTube 'kitap alıntıları' ve 'edebiyat sözleri' aramalarında 'klasik' öne çıkıyor."
+        "fikir": "Carousel: 'Anadolu dervişleri kimlerdir?' — kısa tanıtım + dervişin gönül dünyası, kaydetme odaklı eğitici seri.",
+        "veri": "Google 'Anadolu derviş': anadolu dervişleri kimlerdir, anadolu dervişinin gönül dünyası"
       },
       {
-        "fikir": "Pinterest estetiğinde görselli alıntılar (Reels/tek görsel)",
-        "veri": "Google 'kitap alıntıları' ve 'edebiyat sözleri' aramalarında 'pinterest' sık geçiyor."
+        "fikir": "Reels: 'Sinematik video nasıl çekilir' meraklısına perde arkası — aynı sahnenin ışık/sis kurulumu, AI/ARRI görünümü nasıl elde edildi.",
+        "veri": "Google/YouTube 'sinematik video': sinematik video nasıl çekilir, sinematik video ai, sinematik video ayarları"
       },
       {
-        "fikir": "Kitap önerileri: sürükleyici romanlar (carousel)",
-        "veri": "Google 'kitap önerileri' otomatik tamamlamada 'roman' ve 'sürükleyici' yüksek."
+        "fikir": "Carousel/Reels: 'Derviş olmak / derviş giyimi' merakına sade cevap — aba hırka, külah ve tevazu sembolleri; mevcut en iyi ayet gönderisinin (tevbe) devamı olarak umut teması.",
+        "veri": "YouTube 'derviş giyimi': derviş olmak; hesabın en iyi gönderisi: tevbe/merhamet ayeti"
       }
     ]
   },
   "kaynaklar": {
-    "kendi": "(henüz gönderi yok)",
+    "kendi": "EN İYİLER:\n[VIDEO] beğeni 1, yorum 0: ​“Ancak tevbe eden, inanıp yararlı iş işleyenlerin, işte Allah onların kötülüklerini iyiliklere çevirir. Allah bağışlar ve merhamet eder.” (",
     "hashtag": "(hashtag araştırması bu uygulamada kapalı — Meta izni yok)",
     "gundem": [
-      "coventry - ipswich",
-      "koç holding",
-      "emlak katılım",
-      "inter - genoa",
-      "mike tyson kaç yaşında",
-      "atilla taş",
-      "richarlison",
-      "البايرن ضد هرتا برلين",
-      "romelu lukaku",
-      "s-400"
+      "aile arasında",
+      "demet evgar",
+      "malatya hava durumu",
+      "hamsi",
+      "sultanlar ligi",
+      "hülya koçyiğit",
+      "aöf giriş",
+      "elazığ hava durumu",
+      "microsoft",
+      "bingöl hava durumu"
     ],
-    "aramalar": "Google 'kitap alıntıları': kitap alıntıları kısa | kitap alıntıları pinterest | kitap alıntıları anlamlı | kitap alıntıları aşk | kitap alıntıları wattpad | kitap alıntıları uzun | kitap alıntıları romantik | kitap alıntıları instagram\nYouTube 'kitap alıntıları': kitap alıntıları wattpad | kitap alıntıları duygusal | kitap alıntıları aşk | kitap alıntıları klasik | kitap alıntıları sarkaç | kitap alıntıları gökçen | kitap alıntıları beyaz leke | kitap alıntıları yaralasar\nGoogle 'güzel sözler': güzel sözler kısa | güzel sözler kısa anlamlı | güzel sözler anlamlı | güzel sözler aşk | güzel sözler ağır | güzel sözler sevgiliye | güzel sözler kısa anlamlı ağır | güzel sözler kısa aşk\nYouTube 'güzel sözler': güzel sözler kısa | güzel sözler aşk | güzel sözler dini | güzel sözleri | güzel sözler videoları | güzel sözler sevgiliye | güzel sözler diyarı | güzel sözler anlamlı kısa\nGoogle 'kitap önerileri': kitap önerileri roman | kitap önerileri genç | kitap önerileri wattpad | kitap önerileri sürükleyici | kitap önerileri 13 yaş | kitap önerileri ekşi | kitap önerileri 2026 | kitap önerileri 12 yaş\nYouTube 'kitap önerileri': kitap önerileri wattpad | kitap önerileri fantastik | kitap önerileri klasik | kitap önerileri adora yağmur | kitap önerileri 12 yaş | kitap önerileri romantik | kitap önerileri roman | kitap önerileri yks\nGoogle 'edebiyat sözleri': edebiyat sözleri kısa | edebiyat sözleri aşk | edebiyat sözleri anlamlı | edebiyat sözleri alıntı | edebiyat sözleri instagram | edebiyat sözleri pinterest | edebiyat sözleri resimli | klasik edebiyat sözleri\nYouTube 'edebiyat sözleri': güzel edebiyat sözleri\nGoogle 'alıntı sözler': alıntı sözlerde hangi noktalama işareti kullanılır | alıntı sözler kısa | alıntı sözler nedir | alıntı sözler nasıl yazılır | alıntı sözlerin başına ve sonuna konur | alıntı sözler pinterest | alıntı sözlerin yazımı | alıntı sözler aşk\nYouTube 'alıntı sözler': kitaptan alıntı sözler",
+    "aramalar": "Google 'Yunus Emre': yunus emre yıldırımer | yunus emre şiirleri | yunus emre kimdir | yunus emre ortaokulu | yunus emre dizisi | yunus emre hayatı | yunus emre enstitüsü | yunus emre ilkokulu\nYouTube 'Yunus Emre': yunus emre gündüz | yunus emre ilahileri | yunus emre sel | yunus emre müzikleri | yunus emre kul | yunus emre şiirleri | yunus emre batan | yunus emre zikir\nGoogle 'Anadolu derviş': anadolu dervişleri | anadolu dervişinin gönül dünyası | anadolu dervişleri kimlerdir | dervişpaşa anadolu lisesi | dervişpaşa anadolu lisesi osmaniye | dervişpaşa anadolu lisesi taban puanı | derviş anadolu masalı | dervişpaşa anadolu lisesi nerede\nYouTube 'Anadolu derviş': anadolu masalları 3 derviş | anadolu erenleri belgeseli\nGoogle 'sinematik video': sinematik video nedir | sinematik video oluşturma | sinematik video ai | sinematik video çekimi | sinematik video kamera | sinematik video nasıl çekilir | sinematik video çeken telefonlar | sinematik video ayarları\nYouTube 'sinematik video': sinematik video nasıl çekilir | sinematik video edit | sinematik video nasıl çekilir iphone | sinematik video kamera | sinematik video çekimi | sinematik video nedir | sinematik video music | sinematik video yapma\nGoogle 'manevi atmosfer': manevi atmosfer ne demek | ramazan ayının manevi atmosferi\nYouTube 'manevi atmosfer': manevi kuvvet | manevi frekans | manevi müzik dinle\nYouTube 'derviş giyimi': derviş derneği | derviş olmak",
     "youtube": "(YOUTUBE_ANAHTAR yok — bu bölüm atlandı)",
     "rakipler": "(doğrulanabilen hesap yok)",
     "kelimeler": [
-      "kitap alıntıları",
-      "güzel sözler",
-      "kitap önerileri",
-      "edebiyat sözleri",
-      "yazı paylaşımları",
-      "alıntı sözler"
+      "Yunus Emre",
+      "Anadolu derviş",
+      "sinematik video",
+      "orman sabahı",
+      "manevi atmosfer",
+      "derviş giyimi"
     ]
   }
 }
